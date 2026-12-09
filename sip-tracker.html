@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIP Investments</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f3864'/%3E%3Cpath d='M6 23l7-8 5 4 8-11' fill='none' stroke='%234cc98a' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="claude:search" content="A stock SIP portfolio tracker in INR. Add and edit transactions, update market prices, filter, and export or import JSON. Spreadsheet-style tables, with stock prices importable from xlsx.">
+<style>
+:root{--bg:#fff;--ink:#1b2433;--mut:#667085;--head:#1f3864;--tint:#eaf1fa;--line:#cfd6e0;--up:#087f3e;--dn:#c00000;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11161f;--ink:#e6eaf2;--mut:#9aa5b8;--head:#29467a;--tint:#1a2436;--line:#334056;--up:#4cc98a;--dn:#ff7b72;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#11161f;--ink:#e6eaf2;--mut:#9aa5b8;--head:#29467a;--tint:#1a2436;--line:#334056;--up:#4cc98a;--dn:#ff7b72;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:13px/1.45 Calibri,Carlito,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+h1{margin:0;font-size:24px}h2{font-size:16px;margin:20px 0 4px;border-bottom:2px solid var(--head)}p{margin:2px 0;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:end}label{display:grid;font-size:12px;color:var(--mut)}
+input,select,button{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--ink)}
+button{cursor:pointer}button.p{background:var(--head);color:#fff}button:disabled{opacity:.5}
+#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border:1px solid var(--line);background:var(--tint)}
+#kpi div{text-align:center;padding:8px;border-right:1px solid var(--line)}#kpi b{display:block;font-size:19px}
+.w{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{padding:3px 8px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+th{background:var(--head);color:#fff}tr.t td{font-weight:700;background:var(--tint)}
+.up{color:var(--up)}.dn{color:var(--dn)}td input{width:90px;text-align:right;padding:1px 4px}td button{padding:0 6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:0 24px}.two>section{min-width:0}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:min(360px,94vw)}dialog form{display:grid;gap:8px}#msg{min-height:1.4em}
+.mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),300px))}.mini td,.mini th{padding:2px 6px}
+</style></head><body>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 7</small></h1>
+<p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
+<div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t2" aria-pressed="false">Backup</button></div>
+<div id="tabMain">
+<div class="bar"><button class="p" id="add" disabled>Add transaction</button><button class="p" id="bulk">Bulk SIP entry</button><button id="again" disabled>Repeat last SIP</button><button id="tx" disabled>Import trades (xlsx)</button><input type="file" id="txfile" accept=".xlsx" hidden><button id="px" disabled>Import prices (xlsx)</button><button id="rep" disabled>Export report (xlsx)</button><button id="exp" disabled>Export JSON</button><button id="imp" disabled>Import JSON</button>
+<input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="pxfile" accept=".xlsx" hidden></div>
+<p id="stamp"></p>
+<p id="msg" role="status">Loading your data…</p>
+<div class="bar">
+<label>Symbol<input id="fs" placeholder="All"></label>
+<label>Type<select id="ft"><option value="">All</option><option>buy</option><option>sell</option></select></label>
+<label>Remarks<select id="fr"></select></label>
+<label>From<input type="date" id="fa"></label><label>To<input type="date" id="fb"></label>
+<button id="clr">Clear filters</button></div>
+<div id="kpi"></div>
+<div class="two mini"><section><h2>Top gainers (1D)</h2><div class="w" id="gainers"></div></section><section><h2>Top losers (1D)</h2><div class="w" id="losers"></div></section></div>
+<p>1D change uses the change column of your price file. Shares bought on the price date are measured from their buy price.</p>
+<div class="two"><section><h2>Summary by stock</h2><div class="w" id="stocks"></div></section>
+<section><h2>Monthly summary</h2><div class="w" id="months"></div></section></div>
+<h2>Trades</h2><div class="w" id="trades"></div>
+
+
+<h2>Capital gains by financial year</h2><div class="w" id="gains"></div>
+<p>Net of charges entered. Long term means held over 12 months. Check with your tax adviser before filing: some charges, such as STT, are not deductible.</p>
+</div>
+<div id="tabBackup" hidden><h2>Automatic backup to a folder</h2>
+<p>Choose a folder once. While the app is open, every change to trades or prices is saved there as a JSON file (one per day). After reopening, press Reconnect saved folder if asked.</p>
+<p id="astat" role="status"></p><p id="alast"></p>
+<div class="bar"><button class="p" id="arec">Reconnect saved folder</button><button id="apick">Choose / change folder</button><button id="anow">Back up to folder now</button><button id="astop">Stop automatic backups</button></div></div>
+<dialog id="bdlg" style="width:min(620px,96vw)"><form id="bf" novalidate><b>Bulk SIP entry</b>
+<label>Trade date for all rows<input type="date" id="bdate"></label>
+<div class="w"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Price</th><th>Charges</th><th></th></tr></thead><tbody id="brows"></tbody></table></div>
+<div class="bar" style="margin:0"><button type="button" id="bmore">Add row</button><button type="button" id="blast">Load last SIP basket</button></div>
+<label>Or paste from Excel: symbol, qty, price, charges (one stock per line)<textarea id="bpaste" rows="3"></textarea></label>
+<span id="btotal"></span><span class="dn" id="berr" role="alert"></span>
+<button class="p">Save all</button><button type="button" id="bcancel">Cancel</button></form></dialog>
+<datalist id="syms"></datalist>
+<dialog id="rdlg"><form id="rf"><b>Repeat last SIP</b><label>Trade date<input type="date" id="rdate" required></label><div id="rrows"></div><button class="p">Add these buys</button><button type="button" id="rcancel">Cancel</button></form></dialog>
+<dialog id="dlg"><form id="f">
+<b id="ttl"></b>
+<label>Symbol<input name="symbol" required maxlength="20"></label>
+<label>Trade date<input name="date" type="date" required></label>
+<label>Type<select name="type"><option>buy</option><option>sell</option></select></label>
+<label>Quantity<input name="qty" type="number" min="0.0001" step="any" required></label>
+<label>Price<input name="price" type="number" min="0.01" step="any" required></label>
+<label>Charges (brokerage, taxes)<input name="charges" type="number" min="0" step="any"></label>
+<label>Remarks<input name="remarks" maxlength="30"></label>
+<span class="dn" id="err"></span>
+<button class="p">Save transaction</button><button type="button" id="cancel">Cancel</button>
+</form></dialog>
+
+<dialog id="xdlg"><p id="why"></p><p>Copy the data below and save it in a text file ending in .json.</p><textarea id="json" readonly rows="10" style="width:100%"></textarea><button class="p" id="copy">Copy JSON</button> <button id="xclose">Close</button></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='sip-master';
+let S={trades:[],cmp:{},day:{}},ref=null,dl=null,ready=false,editId=null,armed=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let raw=false;
+const n=(v,d=0)=>{if(raw)d=2;return v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const col=v=>v>0.0001?'up':v<-0.0001?'dn':'';
+const pl=v=>`<span class="${col(v)}">${v>0?'+':''}${n(v)}</span>`;
+const pl2=v=>`<span class="${col(v)}">${v>0?'+':''}${n(v,2)}</span>`;
+const pc=v=>v==null?'–':`<span class="${col(v)}">${v.toFixed(Math.abs(v)<10?2:1)}%</span>`;
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const days=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5;
+
+function xirr(fl){
+ if(!fl.length)return null;
+ const t0=fl.reduce((m,f)=>f[0]<m?f[0]:m,fl[0][0]);
+ const x=fl.map(([d,a])=>[Math.max(0,days(t0,d))/365,a]);
+ const npv=r=>x.reduce((s,[t,a])=>s+a/Math.pow(1+r,t),0);
+ let lo=-0.9999,hi=1000,a=npv(lo);
+ if(a*npv(hi)>0)return null;
+ for(let i=0;i<200;i++){const m=(lo+hi)/2,v=npv(m);if(a*v<=0)hi=m;else{lo=m;a=v}}
+ return (lo+hi)/2*100;
+}
+// FIFO matching; returns null if a sell exceeds holdings
+function lots(trades){
+ const rows=[...trades].sort((a,b)=>a.date.localeCompare(b.date)||(a.type==='buy'?-1:1)).map(t=>({...t,open:t.type==='buy'?t.qty:0,sales:[],real:0,st:0,lt:0,u:t.price+(t.type==='buy'?1:-1)*(t.charges||0)/t.qty}));
+ for(const s of rows.filter(r=>r.type==='sell')){
+  let q=s.qty;
+  for(const b of rows){
+   if(b.type!=='buy'||b.symbol!==s.symbol||b.date>s.date||!b.open)continue;
+   const m=Math.min(q,b.open);b.open-=m;q-=m;const g=m*(s.u-b.u),y=new Date(b.date);y.setFullYear(y.getFullYear()+1);s.real+=g;s[Date.parse(s.date)>y?'lt':'st']+=g;
+   b.sales.push([s.date,m*s.u]);if(q<1e-9)break;
+  }
+  if(q>1e-9)return null;
+ }
+ return rows;
+}
+const cmp=r=>S.cmp[r.symbol]??r.price;
+function agg(rs){
+ const b=rs.filter(r=>r.type==='buy'),inv=b.reduce((s,r)=>s+r.open*r.u,0),cur=b.reduce((s,r)=>s+r.open*cmp(r),0),fl=[];
+ for(const r of b){fl.push([r.date,-r.qty*r.u],...r.sales);if(r.open)fl.push([today(),r.open*cmp(r)])}
+ // same-day trades count as one day
+ if(fl.length&&fl.every(f=>f[0]===fl[0][0]))fl.forEach(f=>{if(f[1]>0)f[0]=new Date(Date.parse(f[0])+864e5).toISOString().slice(0,10)});
+ const pd=S.meta?.prices?new Date(S.meta.prices).toLocaleDateString('en-CA'):'',day=b.reduce((a,r)=>{const c=(S.day||{})[r.symbol];return a+(r.open&&c!=null?r.open*(pd&&r.date>=pd?cmp(r)-r.price:c):0)},0);
+ return{day,inv,cur,pl:cur-inv,ret:inv?(cur-inv)/inv*100:null,qty:b.reduce((s,r)=>s+r.open,0),count:rs.length,xirr:b.length&&days(b.reduce((m,r)=>r.date<m?r.date:m,b[0].date),today())>=90?xirr(fl):null,real:rs.reduce((s,r)=>s+r.real,0)};
+}
+const group=(rs,key)=>Object.entries(rs.reduce((o,r)=>((o[key(r)]??=[]).push(r),o),{}));
+const table=(h,rows,tot)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${[...rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`),tot&&rows.length?`<tr class="t">${tot.map(x=>`<td>${x}</td>`).join('')}</tr>`:''].join('')}</table>${rows.length?'':'<p>No matching trades. Add a transaction or clear filters.</p>'}`;
+
+function render(){
+ const when=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'not recorded yet',m=S.meta||{};
+ const last=[m.trades,m.prices].filter(Boolean).sort().pop();
+ $('stamp').textContent=`Portfolio last updated: ${when(last)} | Trades: ${when(m.trades)} | Prices: ${when(m.prices)} | Last backup: ${when(m.backup)}`+(!m.backup||Date.now()-Date.parse(m.backup)>30*864e5?' (export a backup)':'');
+ const fy=group((lots(S.trades)||[]).filter(x=>x.type==='sell'),x=>{const y=+x.date.slice(0,4)-(+x.date.slice(5,7)<4);return `FY ${y}-${String(y+1).slice(2)}`});
+ $('gains').innerHTML=fy.length?table(['Year','Short term','Long term','Total'],fy.map(([y,g])=>{const a=g.reduce((v,x)=>v+x.st,0),b=g.reduce((v,x)=>v+x.lt,0);return[y,pl(a),pl(b),pl(a+b)]})):'<p>No sales recorded yet.</p>';
+ const rem=$('fr').value,names=[...new Set(S.trades.map(t=>t.remarks).filter(Boolean))];
+ $('fr').innerHTML='<option value="">All</option>'+names.map(x=>`<option>${esc(x)}</option>`).join('');$('fr').value=names.includes(rem)?rem:'';
+ const q=$('fs').value.trim().toUpperCase(),t=$('ft').value,r=$('fr').value,a=$('fa').value,b=$('fb').value;
+ const rs=(lots(S.trades)||[]).filter(x=>x.symbol.includes(q)&&(!t||x.type===t)&&(!r||x.remarks===r)&&(!a||x.date>=a)&&(!b||x.date<=b));
+ const T=agg(rs),bs=rs.filter(x=>x.type==='buy');
+ const mv=group(bs.filter(x=>x.open>0&&(S.day||{})[x.symbol]!=null),x=>x.symbol).map(([sym,g])=>{const c=S.day[sym],p=cmp(g[0]);return{sym,p,c,pct:c/(p-c)*100,gain:agg(g).day}});
+ const mrows=a=>a.slice(0,5).map(m=>[esc(m.sym),pc(m.pct),pl2(m.gain)]),mh=['Symbol','1D %','Your gain'];
+ $('gainers').innerHTML=table(mh,mrows(mv.filter(m=>m.c>0).sort((a,b)=>b.pct-a.pct)));
+ $('losers').innerHTML=table(mh,mrows(mv.filter(m=>m.c<0).sort((a,b)=>a.pct-b.pct)));
+ $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['1D gain',pl(T.day)+` <small>${pc(T.cur-T.day>0?T.day/(T.cur-T.day)*100:null)}</small>`],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['Realised P&L',pl(T.real)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+ $('trades').innerHTML=table(['Symbol','Trade date','Type','Qty','Price','Charges','Value','CMP','Current value','P&L','P&L %','Days','XIRR','Remarks',''],rs.map(x=>{
+  const buy=x.type==='buy',g=agg([x]);
+  return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,x.qty,n(x.price,2),n(x.charges||0,2),n(x.qty*x.price),n(cmp(x),2),buy?n(g.cur):'–',pl(buy?g.pl:x.real),buy?pc(g.ret):'–',Math.max(0,days(x.date,today())),buy?pc(g.xirr):'–',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}));
+ const st=group(bs,x=>x.symbol).map(([s,g])=>({s,...agg(g)})).sort((x,y)=>y.cur-x.cur);
+ $('stocks').innerHTML=table(['Symbol','Trades','Qty','Invested','CMP','Current value','P&L','Return','Weight'],st.map(g=>[esc(g.s),g.count,g.qty,n(g.inv),`<input type="number" step="any" min="0" aria-label="CMP ${esc(g.s)}" data-c="${esc(g.s)}" value="${S.cmp[g.s]??''}">`,n(g.cur),pl(g.pl),pc(g.ret),(T.cur?g.cur/T.cur*100:0).toFixed(1)+'%']),['Total',bs.length,T.qty,n(T.inv),'',n(T.cur),pl(T.pl),pc(T.ret),'100%']);
+ $('months').innerHTML=table(['Month','Invested','Current value','P&L','P&L %'],group(bs,x=>x.date.slice(0,7)).map(([m,g])=>{const v=agg(g);return[new Date(m+'-15').toLocaleString('en-IN',{month:'short',year:'numeric'}),n(v.inv),n(v.cur),pl(v.pl),pc(v.ret)]}),['Total',n(T.inv),n(T.cur),pl(T.pl),pc(T.ret)]);
+}
+// price file: column B = symbol, column C = price
+$('px').onclick=()=>$('pxfile').click();
+$('pxfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready)return;
+ try{
+  const wb=XLSX.read(await f.arrayBuffer()),ws=wb.Sheets[wb.SheetNames[0]],found={},chg={};
+  for(let i=1,end=XLSX.utils.decode_range(ws['!ref']).e.r+1;i<=end;i++){
+   const sym=String(ws['B'+i]?.v??'').trim().toUpperCase().replace(/^.*:/,''),v=ws['C'+i];
+   if(sym&&v?.t==='n'&&v.v>0){found[sym]=v.v;const d=ws['D'+i];if(d?.t==='n')chg[sym]=d.v}
+  }
+  const count=Object.keys(found).length;if(!count)throw Error('No symbols in column B with prices in column C.');
+  Object.assign(S.cmp,found);S.day={...S.day};for(const k in found)if(k in chg)S.day[k]=chg[k];else delete S.day[k];touch('prices');
+  const miss=[...new Set((lots(S.trades)||[]).filter(x=>x.open>0&&!(x.symbol in found)).map(x=>x.symbol))];
+  alertText=`Imported ${count} prices.`+(miss.length?' Not in file: '+miss.join(', '):'');$('msg').textContent=alertText;
+  queue.then(()=>{if($('msg').textContent==='Saved.')$('msg').textContent=alertText});
+ }catch(x){$('msg').textContent='Price import failed: '+x.message}
+};
+let alertText='';
+function clean(d){
+ if(!d||!Array.isArray(d.trades))throw Error('No trades list in this file.');
+ const trades=d.trades.map((t,i)=>{
+  const o={id:String(t.id||Date.now()+'-'+i),symbol:String(t.symbol||'').trim().toUpperCase(),date:String(t.date),type:t.type,qty:+t.qty,price:+t.price,remarks:String(t.remarks||''),charges:+t.charges||0};
+  if(o.charges<0)throw Error('Charges cannot be negative.');
+  if(!o.symbol||!/^\d{4}-\d\d-\d\d$/.test(o.date)||isNaN(Date.parse(o.date))||!['buy','sell'].includes(o.type)||!(o.qty>0)||!(o.price>0))throw Error('Trade '+(i+1)+' is invalid.');
+  return o});
+ if(!lots(trades))throw Error('A sell exceeds the quantity held on that date.');
+ const c={};for(const[k,v]of Object.entries(d.cmp||{}))if(+v>0)c[k.toUpperCase()]=+v;
+ const day={};for(const[k,v]of Object.entries(d.day||{}))if(isFinite(v))day[k.toUpperCase()]=+v;
+ return{trades,cmp:c,day,meta:{...(d.meta||{})}};
+}
+let queue=Promise.resolve();
+function save(){
+ render();const data=JSON.parse(JSON.stringify(S));
+ if(ref)queue=queue.then(()=>ref.set(data)).then(()=>$('msg').textContent='Saved.').catch(()=>$('msg').textContent='Could not save. Export JSON to keep your changes.');
+ else try{localStorage.setItem(KEY,JSON.stringify(data));$('msg').textContent='Saved in this browser.'}catch{$('msg').textContent='Could not save. Export JSON to keep your changes.'}
+}
+function enable(){ready=true;$('add').disabled=$('imp').disabled=$('px').disabled=$('again').disabled=$('tx').disabled=false;$('exp').disabled=$('rep').disabled=false;$('msg').textContent=''}
+
+function open(t){
+ editId=t?.id||null;const f=$('f');f.reset();$('err').textContent='';$('ttl').textContent=t?'Edit transaction':'Add transaction';
+ for(const k of['symbol','date','type','qty','price','charges','remarks'])f.elements[k].value=t?t[k]??'':({date:today(),type:'buy',remarks:'SIP'}[k]||'');
+ $('dlg').showModal();
+}
+$('add').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();
+$('f').onsubmit=e=>{e.preventDefault();
+ const t=Object.fromEntries(new FormData(e.target));t.id=editId||String(Date.now());
+ try{S=clean({trades:[...S.trades.filter(x=>x.id!==editId),t],cmp:S.cmp,day:S.day,meta:S.meta});$('dlg').close();touch('trades')}catch(x){$('err').textContent=x.message}
+};
+$('trades').onclick=e=>{const{e:ed,d}=e.target.dataset;if(!ready)return;
+ if(ed)open(S.trades.find(x=>x.id===ed));
+ if(d){if(armed!==d){armed=d;return render()}
+  const left=S.trades.filter(x=>x.id!==d);armed=null;
+  if(!lots(left)){$('msg').textContent='Delete the matching sell first.';return render()}
+  S.trades=left;touch('trades')}
+};
+$('stocks').onchange=e=>{const s=e.target.dataset.c;if(!s||!ready)return;const v=+e.target.value;if(v>0)S.cmp[s]=v;else delete S.cmp[s];delete S.day[s];touch('prices')};
+['fs','ft','fr','fa','fb'].forEach(i=>$(i).oninput=render);
+$('clr').onclick=()=>{['fs','ft','fr','fa','fb'].forEach(i=>$(i).value='');render()};
+function showJson(why){$('why').textContent=why;$('json').value=JSON.stringify(S,null,2);if(!$('xdlg').open)$('xdlg').showModal()}
+$('exp').onclick=async()=>{
+ if(!window.claude){
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+  link.download='sip-master-'+today()+'.json';document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);$('msg').textContent='Exported. Check your Downloads folder.';touch('backup');return;
+ }
+ if(!dl)return showJson('File download isn’t available in this view.');
+ try{await dl.save({filename:'sip-master-'+today()+'.json',data:JSON.stringify(S,null,2)});touch('backup')}
+ catch(x){showJson('The file was not saved ('+(x?.code||'unknown error')+').')}
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('copy').textContent='Copied'}catch{$('json').select();$('why').textContent='Press Ctrl+C (or long-press) to copy the selected text.'}};
+$('xclose').onclick=()=>{$('xdlg').close();$('copy').textContent='Copy JSON'};
+let pending=null;
+$('imp').onclick=()=>{if(pending){S=pending;pending=null;$('imp').textContent='Import JSON';touch('trades')}else $('file').click()};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{pending=clean(JSON.parse(await f.text()));$('imp').textContent=`Replace all with ${pending.trades.length} trades`;$('msg').textContent='Press the button again to replace current data, or reload to cancel.'}
+ catch(x){$('msg').textContent='Import failed: '+x.message}
+};
+
+function cell(text){
+ const t=text.trim(),num=t.replace(/[,+]/g,''),d=t.match(/^(\d\d)\/(\d\d)\/(\d{4})$/);
+ if(d)return{t:'n',v:Date.UTC(+d[3],d[2]-1,+d[1])/864e5+25569,z:'dd/mm/yyyy'};
+ if(/^-?\d+(\.\d+)?%$/.test(num))return{t:'n',v:parseFloat(num)/100,z:'0.00%'};
+ if(/^-?\d+(\.\d+)?$/.test(num))return{t:'n',v:+num};
+ return{t:'s',v:t};
+}
+function sheet(wb,name,rows,totalLast){
+ if(rows.length<2)rows=[rows[0],['No data','','','','','']].map(r=>r.slice(0,rows[0].length));
+ const head=rows[0]||[],body=rows.slice(1).filter(r=>r.length),cols=head.length;
+ const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:4,showGridLines:false}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+ const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),line={style:'thin',color:{argb:'FFCFD6E0'}};
+ ws.mergeCells(1,1,1,cols);ws.mergeCells(2,1,2,cols);
+ Object.assign(ws.getCell('A1'),{value:'SIP Investments: '+name,font:{name:'Arial',size:14,bold:true,color:{argb:'FF1F3864'}}});
+ const filtered=['fs','ft','fr','fa','fb'].some(k=>$(k).value);
+ Object.assign(ws.getCell('A2'),{value:'Amounts in INR. Generated '+new Date().toLocaleDateString('en-IN',{dateStyle:'medium'})+(filtered&&name!=='Capital gains'?' (filters applied)':''),font:{name:'Arial',size:9,color:{argb:'FF667085'}}});
+ [head,...body].forEach((r,k)=>{
+  const row=ws.getRow(k+4),total=totalLast&&k===body.length&&k>0;
+  r.forEach((text,c)=>{
+   const x=row.getCell(c+1),v=k?cell(text):{v:text};
+   x.value=v.z==='dd/mm/yyyy'?new Date((v.v-25569)*864e5):v.v;
+   const money=v.t==='n'&&!v.z&&!/^(Qty|Trades|Days)$/.test(head[c])&&!(name==='Summary'&&r[0]==='Trades');
+   if(v.z||money)x.numFmt=v.z||'#,##0.00;-#,##0.00;0.00';
+   const signed=/P&L|Return|XIRR|term|^Total$/.test(name==='Summary'?r[0]:head[c]);
+   const color=!k?'FFFFFFFF':signed&&v.t==='n'&&v.v?(v.v>0?'FF087F3E':'FFC00000'):'FF1B2433';
+   x.font={name:'Arial',size:10,bold:!k||total,color:{argb:color}};
+   if(!k)x.fill=fill('FF1F3864');else if(total)x.fill=fill('FFEAF1FA');else if(k%2===0)x.fill=fill('FFF7F9FC');
+   x.border={bottom:line,top:line,left:line,right:line};
+   x.alignment={vertical:'middle',horizontal:!k||v.z==='dd/mm/yyyy'||head[c]==='Type'?'center':v.t==='n'?'right':'left',indent:k?1:0};
+  });
+  row.height=k?18:22;
+ });
+ head.forEach((h,c)=>ws.getColumn(c+1).width=Math.max(cols<3?22:13,...[head,...body].map(r=>String(r[c]??'').length+4)));
+}
+$('rep').onclick=async()=>{
+ if(window.claude&&!dl)return $('msg').textContent='This view cannot download files. Use the downloaded sip-tracker.html for reports.';
+ try{
+  const wb=new ExcelJS.Workbook();
+  raw=true;render();
+  const read=id=>[...document.querySelectorAll('#'+id+' tr')].map(tr=>[...tr.children].map(c=>c.querySelector('input')?c.querySelector('input').value:c.textContent));
+  sheet(wb,'Summary',[['Measure','Value'],...[...$('kpi').children].map(d=>[d.firstChild.textContent,d.querySelector('b').textContent])]);
+  const tr=read('trades').map(r=>r.slice(0,-1));
+  if(tr.length>1){const sum=h=>{const c=tr[0].indexOf(h);return tr.slice(1).reduce((a,r)=>a+(parseFloat(r[c].replace(/[,+]/g,''))||0),0).toFixed(2)};
+   tr.push(tr[0].map((h,c)=>!c?'Total':['Charges','Current value','P&L'].includes(h)?sum(h):''))}
+  sheet(wb,'Trades',tr,true);
+  sheet(wb,'Top movers',[['Group','Symbol','1D %','Your gain'],...read('gainers').slice(1).filter(r=>r[1]!=='').map(r=>['Gainer',...r]),...read('losers').slice(1).filter(r=>r[1]!=='').map(r=>['Loser',...r])]);
+  sheet(wb,'Stock summary',read('stocks'),true);
+  sheet(wb,'Monthly summary',read('months'),true);
+  const g=read('gains');sheet(wb,'Capital gains',g.length?g:[['Year','Short term','Long term','Total']]);
+  raw=false;render();
+  const data=await wb.xlsx.writeBuffer(),filename='sip-report-'+today()+'.xlsx';
+  if(window.claude)await dl.save({filename,data});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  $('msg').textContent='Report exported.';
+ }catch(x){raw=false;render();$('msg').textContent='Report was not exported ('+(x?.code||x?.message||'unknown error')+').'}
+};
+function touch(k){(S.meta??={})[k]=new Date().toISOString();save();if(k!=='backup')autoBackup()}
+const brow=(a=['','','',''])=>{
+ const tr=document.createElement('tr');
+ tr.innerHTML=['Symbol','Qty','Price','Charges'].map((l,i)=>`<td><input aria-label="${l}" value="${esc(a[i]??'')}" ${i?'type="number" step="any" min="0"':'list="syms" maxlength="20"'}></td>`).join('')+'<td><button type="button">Remove</button></td>';
+ tr.querySelector('button').onclick=()=>{tr.remove();btot()};$('brows').appendChild(tr);
+};
+const bvals=()=>[...$('brows').rows].map(r=>[...r.querySelectorAll('input')].map(i=>i.value.trim()));
+const btot=()=>{const v=bvals().filter(r=>r[0]);$('btotal').textContent=`${v.length} stocks, total ₹${n(v.reduce((a,r)=>a+(+r[1])*(+r[2])+(+r[3]),0),2)}`};
+const trim=()=>[...$('brows').rows].forEach(r=>{if([...r.querySelectorAll('input')].every(i=>!i.value))r.remove()});
+$('bulk').onclick=()=>{
+ if(!ready)return;
+ $('bdate').value=today();$('brows').innerHTML='';$('bpaste').value='';$('berr').textContent='';
+ $('syms').innerHTML=[...new Set(S.trades.map(t=>t.symbol))].map(x=>`<option value="${esc(x)}">`).join('');
+ for(let i=0;i<5;i++)brow();btot();$('bdlg').showModal();
+};
+$('bmore').onclick=()=>brow();$('bcancel').onclick=()=>$('bdlg').close();$('brows').oninput=btot;
+$('blast').onclick=()=>{
+ const sip=S.trades.filter(t=>t.type==='buy'&&t.remarks.toUpperCase()==='SIP'),d=sip.map(t=>t.date).sort().pop();
+ if(!d)return $('berr').textContent='No SIP buys saved yet.';
+ $('brows').innerHTML='';sip.filter(t=>t.date===d).forEach(t=>brow([t.symbol,t.qty,S.cmp[t.symbol]??t.price,'']));btot();
+};
+$('bpaste').onchange=e=>{
+ const lines=e.target.value.split('\n').filter(l=>l.trim());if(!lines.length)return;
+ trim();
+ lines.forEach(l=>{const c=l.includes('\t')?l.split('\t').map(x=>x.trim().replace(/,/g,'')):l.trim().split(/[\s,]+/);brow([c[0].toUpperCase(),c[1],c[2],c[3]])});
+ e.target.value='';btot();
+};
+$('bf').onsubmit=e=>{e.preventDefault();
+ const date=$('bdate').value,rows=bvals().filter(r=>r.some(Boolean));
+ const bad=rows.findIndex(r=>!r[0]||!(+r[1]>0)||!(+r[2]>0)||+r[3]<0);
+ if(!date||!rows.length||bad>=0)return $('berr').textContent=!date?'Enter the trade date.':!rows.length?'Enter at least one stock.':`Filled row ${bad+1} needs a symbol, qty and price.`;
+ const add=rows.map((r,i)=>({id:Date.now()+'-b'+i,symbol:r[0],date,type:'buy',qty:+r[1],price:+r[2],charges:+r[3]||0,remarks:'SIP'}));
+ try{S=clean({trades:[...S.trades,...add],cmp:S.cmp,day:S.day,meta:S.meta});$('bdlg').close();touch('trades');$('msg').textContent=`Added ${add.length} SIP buys.`}catch(x){$('berr').textContent=x.message}
+};
+let folder=null,granted=false,chain=Promise.resolve();
+const can=!window.claude&&!!window.showDirectoryPicker;
+const store=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('sip-backup',1);
+ o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const tx=o.result.transaction('h',mode),q=fn(tx.objectStore('h'));tx.oncomplete=()=>{o.result.close();ok(q.result)};tx.onerror=()=>no(tx.error)}});
+function status(problem){
+ $('astat').textContent=problem||(!can?'Automatic backup needs the downloaded app file opened in Chrome or Edge on a computer.':!folder?'No folder chosen. Automatic backup is off.':granted?`Folder: ${folder.name}. Automatic backup is on.`:`Folder: ${folder.name}. Press Reconnect saved folder; changes are not being backed up.`);
+ $('astat').className=problem||(folder&&!granted)?'dn':granted?'up':'';
+ $('t2').textContent=!can?'Backup':granted&&!problem?'Backup (on)':folder?'Backup (needs attention)':'Backup (off)';
+ let last='';try{last=localStorage.getItem('sip-auto-last')||''}catch{}
+ $('alast').textContent='Last folder backup: '+(last||'none yet');
+ $('apick').disabled=!can;$('arec').disabled=!can||!folder||granted;$('anow').disabled=!granted;$('astop').disabled=!folder;
+}
+function autoBackup(){
+ if(!folder||!granted||!ready)return;
+ chain=chain.then(async()=>{
+  try{
+   if(!folder)return;
+   const name=`SIP_AutoBackup_${today().split('-').reverse().join('-')}.json`,now=new Date();
+   const data={...S,meta:{...S.meta,backup:now.toISOString()}},text=JSON.stringify(data,null,2);
+   const file=await folder.getFileHandle(name,{create:true}),w=await file.createWritable();
+   await w.write(text);await w.close();
+   if(await(await file.getFile()).text()!==text)throw Error('the saved file did not match');
+   S.meta=data.meta;save();
+   try{localStorage.setItem('sip-auto-last',`${now.toLocaleString('en-IN')} (${name})`)}catch{}
+   status();
+  }catch(x){status('Backup failed: '+(x.message||x.name)+'. Choose the folder again.')}
+ });
+}
+$('apick').onclick=async()=>{try{folder=await showDirectoryPicker({mode:'readwrite'});granted=true;await store('readwrite',o=>o.put(folder,'dir'));status();autoBackup()}catch(x){if(x.name!=='AbortError')status('Could not use that folder: '+x.message)}};
+$('arec').onclick=async()=>{try{granted=await folder.requestPermission({mode:'readwrite'})==='granted';status();autoBackup()}catch(x){status('Could not reconnect: '+x.message)}};
+$('anow').onclick=autoBackup;
+$('astop').onclick=async()=>{folder=null;granted=false;try{await store('readwrite',o=>o.delete('dir'))}catch{}status()};
+const tab=b=>{$('tabMain').hidden=b;$('tabBackup').hidden=!b;$('t1').className=b?'':'p';$('t2').className=b?'p':'';$('t1').setAttribute('aria-pressed',!b);$('t2').setAttribute('aria-pressed',b)};
+$('t1').onclick=()=>tab(false);$('t2').onclick=()=>tab(true);
+(async()=>{if(can)try{folder=await store('readonly',o=>o.get('dir'))||null;if(folder)granted=await folder.queryPermission({mode:'readwrite'})==='granted'}catch{folder=null}status()})();
+$('again').onclick=()=>{
+ const sip=S.trades.filter(t=>t.type==='buy'&&t.remarks.toUpperCase()==='SIP'),d=sip.map(t=>t.date).sort().pop();
+ if(!d)return $('msg').textContent='No SIP buys to repeat yet.';
+ const basket=sip.filter(t=>t.date===d);$('rdate').value=today();
+ $('rrows').innerHTML=basket.map(t=>`<label>${esc(t.symbol)}: ${t.qty} qty, price<input type="number" step="any" min="0.01" required data-s="${esc(t.symbol)}" data-q="${t.qty}" value="${S.cmp[t.symbol]??t.price}"></label>`).join('');
+ $('rdlg').showModal();
+};
+$('rcancel').onclick=()=>$('rdlg').close();
+$('rf').onsubmit=e=>{e.preventDefault();
+ const add=[...$('rrows').querySelectorAll('input')].map((i,k)=>({id:Date.now()+'-r'+k,symbol:i.dataset.s,date:$('rdate').value,type:'buy',qty:+i.dataset.q,price:+i.value,remarks:'SIP'}));
+ try{S=clean({trades:[...S.trades,...add],cmp:S.cmp,day:S.day,meta:S.meta});$('rdlg').close();touch('trades')}catch(x){$('msg').textContent=x.message}
+};
+let incoming=null;
+const iso=v=>{if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}
+ const m=String(v).trim().match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:String(v).trim()};
+$('tx').onclick=()=>{
+ if(!incoming)return $('txfile').click();
+ try{S=clean({trades:[...S.trades,...incoming],cmp:S.cmp,day:S.day,meta:S.meta});touch('trades')}catch(x){$('msg').textContent='Import failed: '+x.message}
+ incoming=null;$('tx').textContent='Import trades (xlsx)';
+};
+$('txfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const wb=XLSX.read(await f.arrayBuffer()),name=wb.SheetNames.find(x=>/transaction/i.test(x))||wb.SheetNames[0];
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''});
+  const norm=r=>r.map(c=>String(c).toLowerCase().replace(/[^a-z]/g,''));
+  const h=rows.findIndex(r=>norm(r).includes('symbol'));if(h<0)throw Error('No Symbol column found.');
+  const H=norm(rows[h]),col=(...a)=>H.findIndex(x=>a.includes(x));
+  const C={symbol:col('symbol'),date:col('tradedate','date'),type:col('type','tradetype'),qty:col('qty','quantity'),price:col('price'),remarks:col('remarks'),charges:col('charges')};
+  if([C.date,C.type,C.qty,C.price].includes(-1))throw Error('Needs Symbol, Trade Date, Type, Qty and Price columns.');
+  const key=t=>[t.symbol,t.date,t.type,t.qty,t.price].join('|'),have=new Set(S.trades.map(key));
+  const read=rows.slice(h+1).filter(r=>r[C.symbol]).map((r,i)=>({id:Date.now()+'-x'+i,symbol:String(r[C.symbol]).trim().toUpperCase(),date:iso(r[C.date]),type:String(r[C.type]).trim().toLowerCase(),qty:+r[C.qty],price:+r[C.price],remarks:C.remarks<0?'':String(r[C.remarks]),charges:C.charges<0?0:+r[C.charges]||0}));
+  const fresh=read.filter(t=>!have.has(key(t)));
+  if(!fresh.length)throw Error('No new trades in this file.');
+  incoming=fresh;$('tx').textContent=`Add ${fresh.length} trades`;
+  $('msg').textContent=`${read.length-fresh.length} already present will be skipped. Press Add to confirm, or reload to cancel.`;
+ }catch(x){$('msg').textContent='Import failed: '+x.message}
+};
+(async()=>{
+ render();
+ const use=async k=>window.claude?await window.claude.use(k):null;
+ use('downloads').then(d=>{dl=d});
+ const db=await use('db'),user=await use('user'),id=user&&await user.id();
+ if(db&&id){
+  ref=db.collection('data/users/'+id).doc('master');
+  ref.onSnapshot(s=>{
+   if(!s.exists&&s.metadata?.fromCache)return;
+   if(s.exists)try{S=clean(s.data())}catch(x){$('msg').textContent='Saved data could not be read: '+x.message;return}
+   if(!ready)enable();render();
+  },()=>$('msg').textContent='Could not load saved data. Reload to try again.');
+ }else{
+  try{const v=localStorage.getItem(KEY);if(v)S=clean(JSON.parse(v))}catch{}
+  enable();render();
+ }
+})();
+</script></body></html>
