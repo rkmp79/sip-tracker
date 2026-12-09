@@ -24,7 +24,7 @@ th{background:var(--head);color:#fff}tr.t td{font-weight:700;background:var(--ti
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:min(360px,94vw)}dialog form{display:grid;gap:8px}#msg{min-height:1.4em}
 .mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),400px))}.mini td,.mini th{padding:2px 6px}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 18</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 20</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false">Daily log</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -39,7 +39,7 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:
 <label>From<input type="date" id="fa"></label><label>To<input type="date" id="fb"></label>
 <button id="clr">Clear filters</button></div>
 <div id="kpi"></div>
-<div class="two mini"><section><h2>Top gainers (1D)</h2><div class="w" id="gainers"></div></section><section><h2>Top losers (1D)</h2><div class="w" id="losers"></div></section></div>
+<div class="two mini"><section><h2>Top gainers (1D)</h2><div class="w" id="gainers"></div></section><section><h2>Top losers (1D)</h2><div class="w" id="losers"></div></section><section><h2>Gainers vs losers (1D)</h2><div class="w" id="breadth"></div></section></div>
 <p id="vs"></p>
 <p>1D change uses the change column of your price file. Shares bought on the price date are measured from their buy price.</p>
 <div class="two"><section><h2>Summary by stock</h2><div class="w" id="stocks"></div></section>
@@ -157,10 +157,14 @@ function render(){
  const q=$('fs').value.trim().toUpperCase(),t=$('ft').value,r=$('fr').value,a=$('fa').value,b=$('fb').value;
  const rs=(lots(S.trades)||[]).filter(x=>x.symbol.includes(q)&&(!t||x.type===t)&&(!r||x.remarks===r)&&(!a||x.date>=a)&&(!b||x.date<=b));
  const T=agg(rs),bs=rs.filter(x=>x.type==='buy');
- const mv=group(bs.filter(x=>x.open>0&&(S.day||{})[x.symbol]!=null),x=>x.symbol).map(([sym,g])=>{const c=S.day[sym],p=cmp(g[0]);return{sym,p,c,pct:c/(p-c)*100,gain:agg(g).day}});
+ const mv=group(bs.filter(x=>x.open>0&&(S.day||{})[x.symbol]!=null),x=>x.symbol).map(([sym,g])=>{const c=S.day[sym],p=cmp(g[0]);const a=agg(g);return{sym,p,c,pct:c/(p-c)*100,gain:a.day,cur:a.cur}});
  const mrows=a=>a.slice(0,5).map(m=>[esc(m.sym),n(m.p,2),pl2(m.c),pc(m.pct),pl2(m.gain)]),mh=['Symbol','CMP','Change','Change %','Your gain'];
- $('gainers').innerHTML=table(mh,mrows(mv.filter(m=>m.c>0).sort((a,b)=>b.pct-a.pct)));
- $('losers').innerHTML=table(mh,mrows(mv.filter(m=>m.c<0).sort((a,b)=>a.pct-b.pct)));
+ const sum=a=>a.reduce((x,m)=>x+m.gain,0),tt=a=>{const g=sum(a),c=a.reduce((x,m)=>x+m.cur,0);return['Total (all '+a.length+')','','',pc(c-g>0?g/(c-g)*100:null),pl2(g)]};
+ const gn=mv.filter(m=>m.c>0).sort((a,b)=>b.pct-a.pct),ls=mv.filter(m=>m.c<0).sort((a,b)=>a.pct-b.pct),un=mv.filter(m=>m.c===0);
+ $('gainers').innerHTML=table(mh,mrows(gn),tt(gn));
+ $('losers').innerHTML=table(mh,mrows(ls),tt(ls));
+ const hn=mv.length,share=k=>hn?Math.round(k/hn*100)+'%':'–';
+ $('breadth').innerHTML=hn?table(['','Stocks','Share','Your gain'],[['<span class="up">Gainers</span>',gn.length,share(gn.length),pl2(sum(gn))],['<span class="dn">Losers</span>',ls.length,share(ls.length),pl2(sum(ls))],['Unchanged',un.length,share(un.length),pl2(sum(un))]],['Total',hn,'100%',pl2(sum(mv))]):'<p>No holdings yet.</p>';
  const nx=S.meta?.nifty,pp=T.cur-T.day>0&&mv.length?T.day/(T.cur-T.day)*100:null,np=nx&&nx.c!=null?nx.c/(nx.v-nx.c)*100:null;
  $('vs').innerHTML=pp!=null&&np!=null?`Today: portfolio ${pc(pp)} vs Nifty 50 ${pc(np)}: <b class="${col(pp-np)}">${pp>=np?'ahead':'behind'} by ${Math.abs(pp-np).toFixed(2)} points</b>`:'';
 
@@ -303,9 +307,10 @@ $('rep').onclick=async()=>{
   if(tr.length>1){const sum=h=>{const c=tr[0].indexOf(h);return tr.slice(1).reduce((a,r)=>a+(parseFloat(r[c].replace(/[,+]/g,''))||0),0).toFixed(2)};
    tr.push(tr[0].map((h,c)=>!c?'Total':['Charges','Current value','P&L'].includes(h)?sum(h):''))}
   sheet(wb,'Trades',tr,true);
-  sheet(wb,'Top movers',[['Group','Symbol','CMP','Change','Change %','Your gain'],...read('gainers').slice(1).filter(r=>r[1]!=='').map(r=>['Gainer',...r]),...read('losers').slice(1).filter(r=>r[1]!=='').map(r=>['Loser',...r])]);
+  sheet(wb,'Top movers',[['Group','Symbol','CMP','Change','Change %','Your gain'],...read('gainers').slice(1).filter(r=>r[0]!=='').map(r=>['Gainer',...r]),...read('losers').slice(1).filter(r=>r[0]!=='').map(r=>['Loser',...r])]);
   const ly=$('ly').value,lm=$('lm').value;$('ly').value=$('lm').value='';renderLog();const lg=read('logt').map(r=>r.slice(0,-1));$('ly').value=ly;$('lm').value=lm;renderLog();
   sheet(wb,'Daily log',lg);
+  sheet(wb,'Gainers vs losers',read('breadth'),true);
   sheet(wb,'Stock summary',read('stocks'),true);
   sheet(wb,'Monthly summary',read('months'),true);
   const g=read('gains');sheet(wb,'Capital gains',g.length?g:[['Year','Short term','Long term','Total']]);
