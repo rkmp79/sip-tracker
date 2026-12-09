@@ -24,7 +24,7 @@ th{background:var(--head);color:#fff}tr.t td{font-weight:700;background:var(--ti
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:min(360px,94vw)}dialog form{display:grid;gap:8px}#msg{min-height:1.4em}
 .mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),300px))}.mini td,.mini th{padding:2px 6px}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 7</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 10</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -127,6 +127,9 @@ function agg(rs){
 const group=(rs,key)=>Object.entries(rs.reduce((o,r)=>((o[key(r)]??=[]).push(r),o),{}));
 const table=(h,rows,tot)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${[...rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`),tot&&rows.length?`<tr class="t">${tot.map(x=>`<td>${x}</td>`).join('')}</tr>`:''].join('')}</table>${rows.length?'':'<p>No matching trades. Add a transaction or clear filters.</p>'}`;
 
+function nifty(){const x=S.meta?.nifty;if(!x)return '–';
+ const p=x.c==null?null:x.c/(x.v-x.c)*100;
+ return n(x.v,2)+(p==null?'':`<small class="${col(x.c)}" style="display:block;font-weight:400">${pl2(x.c)} (${pc(p)})</small>`)}
 function render(){
  const when=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'not recorded yet',m=S.meta||{};
  const last=[m.trades,m.prices].filter(Boolean).sort().pop();
@@ -142,7 +145,7 @@ function render(){
  const mrows=a=>a.slice(0,5).map(m=>[esc(m.sym),pc(m.pct),pl2(m.gain)]),mh=['Symbol','1D %','Your gain'];
  $('gainers').innerHTML=table(mh,mrows(mv.filter(m=>m.c>0).sort((a,b)=>b.pct-a.pct)));
  $('losers').innerHTML=table(mh,mrows(mv.filter(m=>m.c<0).sort((a,b)=>a.pct-b.pct)));
- $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['1D gain',pl(T.day)+` <small>${pc(T.cur-T.day>0?T.day/(T.cur-T.day)*100:null)}</small>`],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['Realised P&L',pl(T.real)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+ $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['Nifty 50',nifty()],['1D gain',pl(T.day)+` <small class="${col(T.day)}">(${pc(T.cur-T.day>0?T.day/(T.cur-T.day)*100:null)})</small>`],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['Realised P&L',pl(T.real)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
  $('trades').innerHTML=table(['Symbol','Trade date','Type','Qty','Price','Charges','Value','CMP','Current value','P&L','P&L %','Days','XIRR','Remarks',''],rs.map(x=>{
   const buy=x.type==='buy',g=agg([x]);
   return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,x.qty,n(x.price,2),n(x.charges||0,2),n(x.qty*x.price),n(cmp(x),2),buy?n(g.cur):'–',pl(buy?g.pl:x.real),buy?pc(g.ret):'–',Math.max(0,days(x.date,today())),buy?pc(g.xirr):'–',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}));
@@ -159,10 +162,15 @@ $('pxfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
    const sym=String(ws['B'+i]?.v??'').trim().toUpperCase().replace(/^.*:/,''),v=ws['C'+i];
    if(sym&&v?.t==='n'&&v.v>0){found[sym]=v.v;const d=ws['D'+i];if(d?.t==='n')chg[sym]=d.v}
   }
+  let nf=null;const rg=XLSX.utils.decode_range(ws['!ref']);
+  for(let r=rg.s.r;r<=rg.e.r&&!nf;r++)for(let c=rg.s.c;c<rg.e.c;c++){
+   const a=ws[XLSX.utils.encode_cell({r,c})],b=ws[XLSX.utils.encode_cell({r,c:c+1})],d=ws[XLSX.utils.encode_cell({r,c:c+2})];
+   if(a&&/^nifty( ?50)?$/i.test(String(a.v).trim())&&b?.t==='n'){nf={v:b.v,c:d?.t==='n'?d.v:null};break}
+  }
   const count=Object.keys(found).length;if(!count)throw Error('No symbols in column B with prices in column C.');
-  Object.assign(S.cmp,found);S.day={...S.day};for(const k in found)if(k in chg)S.day[k]=chg[k];else delete S.day[k];touch('prices');
+  if(nf)(S.meta??={}).nifty=nf;Object.assign(S.cmp,found);S.day={...S.day};for(const k in found)if(k in chg)S.day[k]=chg[k];else delete S.day[k];touch('prices');
   const miss=[...new Set((lots(S.trades)||[]).filter(x=>x.open>0&&!(x.symbol in found)).map(x=>x.symbol))];
-  alertText=`Imported ${count} prices.`+(miss.length?' Not in file: '+miss.join(', '):'');$('msg').textContent=alertText;
+  alertText=`Imported ${count} prices.`+(nf?' Nifty 50 updated.':' Nifty 50 not found in file.')+(miss.length?' Not in file: '+miss.join(', '):'');$('msg').textContent=alertText;
   queue.then(()=>{if($('msg').textContent==='Saved.')$('msg').textContent=alertText});
  }catch(x){$('msg').textContent='Price import failed: '+x.message}
 };
