@@ -22,8 +22,9 @@ th{background:var(--head);color:#fff}tr.t td{font-weight:700;background:var(--ti
 .up{color:var(--up)}.dn{color:var(--dn)}td input{width:90px;text-align:right;padding:1px 4px}td button{padding:0 6px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:0 24px}.two>section{min-width:0}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:min(360px,94vw)}dialog form{display:grid;gap:8px}#msg{min-height:1.4em}
+.mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),300px))}.mini td,.mini th{padding:2px 6px}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 5</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 7</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -38,6 +39,8 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:
 <label>From<input type="date" id="fa"></label><label>To<input type="date" id="fb"></label>
 <button id="clr">Clear filters</button></div>
 <div id="kpi"></div>
+<div class="two mini"><section><h2>Top gainers (1D)</h2><div class="w" id="gainers"></div></section><section><h2>Top losers (1D)</h2><div class="w" id="losers"></div></section></div>
+<p>1D change uses the change column of your price file. Shares bought on the price date are measured from their buy price.</p>
 <div class="two"><section><h2>Summary by stock</h2><div class="w" id="stocks"></div></section>
 <section><h2>Monthly summary</h2><div class="w" id="months"></div></section></div>
 <h2>Trades</h2><div class="w" id="trades"></div>
@@ -77,12 +80,13 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),KEY='sip-master';
-let S={trades:[],cmp:{}},ref=null,dl=null,ready=false,editId=null,armed=null;
+let S={trades:[],cmp:{},day:{}},ref=null,dl=null,ready=false,editId=null,armed=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let raw=false;
 const n=(v,d=0)=>{if(raw)d=2;return v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d})};
 const col=v=>v>0.0001?'up':v<-0.0001?'dn':'';
 const pl=v=>`<span class="${col(v)}">${v>0?'+':''}${n(v)}</span>`;
+const pl2=v=>`<span class="${col(v)}">${v>0?'+':''}${n(v,2)}</span>`;
 const pc=v=>v==null?'–':`<span class="${col(v)}">${v.toFixed(Math.abs(v)<10?2:1)}%</span>`;
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const days=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5;
@@ -117,7 +121,8 @@ function agg(rs){
  for(const r of b){fl.push([r.date,-r.qty*r.u],...r.sales);if(r.open)fl.push([today(),r.open*cmp(r)])}
  // same-day trades count as one day
  if(fl.length&&fl.every(f=>f[0]===fl[0][0]))fl.forEach(f=>{if(f[1]>0)f[0]=new Date(Date.parse(f[0])+864e5).toISOString().slice(0,10)});
- return{inv,cur,pl:cur-inv,ret:inv?(cur-inv)/inv*100:null,qty:b.reduce((s,r)=>s+r.open,0),count:rs.length,xirr:b.length&&days(b.reduce((m,r)=>r.date<m?r.date:m,b[0].date),today())>=90?xirr(fl):null,real:rs.reduce((s,r)=>s+r.real,0)};
+ const pd=S.meta?.prices?new Date(S.meta.prices).toLocaleDateString('en-CA'):'',day=b.reduce((a,r)=>{const c=(S.day||{})[r.symbol];return a+(r.open&&c!=null?r.open*(pd&&r.date>=pd?cmp(r)-r.price:c):0)},0);
+ return{day,inv,cur,pl:cur-inv,ret:inv?(cur-inv)/inv*100:null,qty:b.reduce((s,r)=>s+r.open,0),count:rs.length,xirr:b.length&&days(b.reduce((m,r)=>r.date<m?r.date:m,b[0].date),today())>=90?xirr(fl):null,real:rs.reduce((s,r)=>s+r.real,0)};
 }
 const group=(rs,key)=>Object.entries(rs.reduce((o,r)=>((o[key(r)]??=[]).push(r),o),{}));
 const table=(h,rows,tot)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${[...rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`),tot&&rows.length?`<tr class="t">${tot.map(x=>`<td>${x}</td>`).join('')}</tr>`:''].join('')}</table>${rows.length?'':'<p>No matching trades. Add a transaction or clear filters.</p>'}`;
@@ -133,7 +138,11 @@ function render(){
  const q=$('fs').value.trim().toUpperCase(),t=$('ft').value,r=$('fr').value,a=$('fa').value,b=$('fb').value;
  const rs=(lots(S.trades)||[]).filter(x=>x.symbol.includes(q)&&(!t||x.type===t)&&(!r||x.remarks===r)&&(!a||x.date>=a)&&(!b||x.date<=b));
  const T=agg(rs),bs=rs.filter(x=>x.type==='buy');
- $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['Realised P&L',pl(T.real)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+ const mv=group(bs.filter(x=>x.open>0&&(S.day||{})[x.symbol]!=null),x=>x.symbol).map(([sym,g])=>{const c=S.day[sym],p=cmp(g[0]);return{sym,p,c,pct:c/(p-c)*100,gain:agg(g).day}});
+ const mrows=a=>a.slice(0,5).map(m=>[esc(m.sym),pc(m.pct),pl2(m.gain)]),mh=['Symbol','1D %','Your gain'];
+ $('gainers').innerHTML=table(mh,mrows(mv.filter(m=>m.c>0).sort((a,b)=>b.pct-a.pct)));
+ $('losers').innerHTML=table(mh,mrows(mv.filter(m=>m.c<0).sort((a,b)=>a.pct-b.pct)));
+ $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['1D gain',pl(T.day)+` <small>${pc(T.cur-T.day>0?T.day/(T.cur-T.day)*100:null)}</small>`],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['Realised P&L',pl(T.real)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
  $('trades').innerHTML=table(['Symbol','Trade date','Type','Qty','Price','Charges','Value','CMP','Current value','P&L','P&L %','Days','XIRR','Remarks',''],rs.map(x=>{
   const buy=x.type==='buy',g=agg([x]);
   return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,x.qty,n(x.price,2),n(x.charges||0,2),n(x.qty*x.price),n(cmp(x),2),buy?n(g.cur):'–',pl(buy?g.pl:x.real),buy?pc(g.ret):'–',Math.max(0,days(x.date,today())),buy?pc(g.xirr):'–',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}));
@@ -145,13 +154,13 @@ function render(){
 $('px').onclick=()=>$('pxfile').click();
 $('pxfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready)return;
  try{
-  const wb=XLSX.read(await f.arrayBuffer()),ws=wb.Sheets[wb.SheetNames[0]],found={};
+  const wb=XLSX.read(await f.arrayBuffer()),ws=wb.Sheets[wb.SheetNames[0]],found={},chg={};
   for(let i=1,end=XLSX.utils.decode_range(ws['!ref']).e.r+1;i<=end;i++){
    const sym=String(ws['B'+i]?.v??'').trim().toUpperCase().replace(/^.*:/,''),v=ws['C'+i];
-   if(sym&&v?.t==='n'&&v.v>0)found[sym]=v.v;
+   if(sym&&v?.t==='n'&&v.v>0){found[sym]=v.v;const d=ws['D'+i];if(d?.t==='n')chg[sym]=d.v}
   }
   const count=Object.keys(found).length;if(!count)throw Error('No symbols in column B with prices in column C.');
-  Object.assign(S.cmp,found);touch('prices');
+  Object.assign(S.cmp,found);S.day={...S.day};for(const k in found)if(k in chg)S.day[k]=chg[k];else delete S.day[k];touch('prices');
   const miss=[...new Set((lots(S.trades)||[]).filter(x=>x.open>0&&!(x.symbol in found)).map(x=>x.symbol))];
   alertText=`Imported ${count} prices.`+(miss.length?' Not in file: '+miss.join(', '):'');$('msg').textContent=alertText;
   queue.then(()=>{if($('msg').textContent==='Saved.')$('msg').textContent=alertText});
@@ -167,7 +176,8 @@ function clean(d){
   return o});
  if(!lots(trades))throw Error('A sell exceeds the quantity held on that date.');
  const c={};for(const[k,v]of Object.entries(d.cmp||{}))if(+v>0)c[k.toUpperCase()]=+v;
- return{trades,cmp:c,meta:{...(d.meta||{})}};
+ const day={};for(const[k,v]of Object.entries(d.day||{}))if(isFinite(v))day[k.toUpperCase()]=+v;
+ return{trades,cmp:c,day,meta:{...(d.meta||{})}};
 }
 let queue=Promise.resolve();
 function save(){
@@ -185,7 +195,7 @@ function open(t){
 $('add').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();
 $('f').onsubmit=e=>{e.preventDefault();
  const t=Object.fromEntries(new FormData(e.target));t.id=editId||String(Date.now());
- try{S=clean({trades:[...S.trades.filter(x=>x.id!==editId),t],cmp:S.cmp,meta:S.meta});$('dlg').close();touch('trades')}catch(x){$('err').textContent=x.message}
+ try{S=clean({trades:[...S.trades.filter(x=>x.id!==editId),t],cmp:S.cmp,day:S.day,meta:S.meta});$('dlg').close();touch('trades')}catch(x){$('err').textContent=x.message}
 };
 $('trades').onclick=e=>{const{e:ed,d}=e.target.dataset;if(!ready)return;
  if(ed)open(S.trades.find(x=>x.id===ed));
@@ -194,7 +204,7 @@ $('trades').onclick=e=>{const{e:ed,d}=e.target.dataset;if(!ready)return;
   if(!lots(left)){$('msg').textContent='Delete the matching sell first.';return render()}
   S.trades=left;touch('trades')}
 };
-$('stocks').onchange=e=>{const s=e.target.dataset.c;if(!s||!ready)return;const v=+e.target.value;if(v>0)S.cmp[s]=v;else delete S.cmp[s];touch('prices')};
+$('stocks').onchange=e=>{const s=e.target.dataset.c;if(!s||!ready)return;const v=+e.target.value;if(v>0)S.cmp[s]=v;else delete S.cmp[s];delete S.day[s];touch('prices')};
 ['fs','ft','fr','fa','fb'].forEach(i=>$(i).oninput=render);
 $('clr').onclick=()=>{['fs','ft','fr','fa','fb'].forEach(i=>$(i).value='');render()};
 function showJson(why){$('why').textContent=why;$('json').value=JSON.stringify(S,null,2);if(!$('xdlg').open)$('xdlg').showModal()}
@@ -225,6 +235,7 @@ function cell(text){
  return{t:'s',v:t};
 }
 function sheet(wb,name,rows,totalLast){
+ if(rows.length<2)rows=[rows[0],['No data','','','','','']].map(r=>r.slice(0,rows[0].length));
  const head=rows[0]||[],body=rows.slice(1).filter(r=>r.length),cols=head.length;
  const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:4,showGridLines:false}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),line={style:'thin',color:{argb:'FFCFD6E0'}};
@@ -261,6 +272,7 @@ $('rep').onclick=async()=>{
   if(tr.length>1){const sum=h=>{const c=tr[0].indexOf(h);return tr.slice(1).reduce((a,r)=>a+(parseFloat(r[c].replace(/[,+]/g,''))||0),0).toFixed(2)};
    tr.push(tr[0].map((h,c)=>!c?'Total':['Charges','Current value','P&L'].includes(h)?sum(h):''))}
   sheet(wb,'Trades',tr,true);
+  sheet(wb,'Top movers',[['Group','Symbol','1D %','Your gain'],...read('gainers').slice(1).filter(r=>r[1]!=='').map(r=>['Gainer',...r]),...read('losers').slice(1).filter(r=>r[1]!=='').map(r=>['Loser',...r])]);
   sheet(wb,'Stock summary',read('stocks'),true);
   sheet(wb,'Monthly summary',read('months'),true);
   const g=read('gains');sheet(wb,'Capital gains',g.length?g:[['Year','Short term','Long term','Total']]);
@@ -303,7 +315,7 @@ $('bf').onsubmit=e=>{e.preventDefault();
  const bad=rows.findIndex(r=>!r[0]||!(+r[1]>0)||!(+r[2]>0)||+r[3]<0);
  if(!date||!rows.length||bad>=0)return $('berr').textContent=!date?'Enter the trade date.':!rows.length?'Enter at least one stock.':`Filled row ${bad+1} needs a symbol, qty and price.`;
  const add=rows.map((r,i)=>({id:Date.now()+'-b'+i,symbol:r[0],date,type:'buy',qty:+r[1],price:+r[2],charges:+r[3]||0,remarks:'SIP'}));
- try{S=clean({trades:[...S.trades,...add],cmp:S.cmp,meta:S.meta});$('bdlg').close();touch('trades');$('msg').textContent=`Added ${add.length} SIP buys.`}catch(x){$('berr').textContent=x.message}
+ try{S=clean({trades:[...S.trades,...add],cmp:S.cmp,day:S.day,meta:S.meta});$('bdlg').close();touch('trades');$('msg').textContent=`Added ${add.length} SIP buys.`}catch(x){$('berr').textContent=x.message}
 };
 let folder=null,granted=false,chain=Promise.resolve();
 const can=!window.claude&&!!window.showDirectoryPicker;
@@ -351,14 +363,14 @@ $('again').onclick=()=>{
 $('rcancel').onclick=()=>$('rdlg').close();
 $('rf').onsubmit=e=>{e.preventDefault();
  const add=[...$('rrows').querySelectorAll('input')].map((i,k)=>({id:Date.now()+'-r'+k,symbol:i.dataset.s,date:$('rdate').value,type:'buy',qty:+i.dataset.q,price:+i.value,remarks:'SIP'}));
- try{S=clean({trades:[...S.trades,...add],cmp:S.cmp,meta:S.meta});$('rdlg').close();touch('trades')}catch(x){$('msg').textContent=x.message}
+ try{S=clean({trades:[...S.trades,...add],cmp:S.cmp,day:S.day,meta:S.meta});$('rdlg').close();touch('trades')}catch(x){$('msg').textContent=x.message}
 };
 let incoming=null;
 const iso=v=>{if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}
  const m=String(v).trim().match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:String(v).trim()};
 $('tx').onclick=()=>{
  if(!incoming)return $('txfile').click();
- try{S=clean({trades:[...S.trades,...incoming],cmp:S.cmp,meta:S.meta});touch('trades')}catch(x){$('msg').textContent='Import failed: '+x.message}
+ try{S=clean({trades:[...S.trades,...incoming],cmp:S.cmp,day:S.day,meta:S.meta});touch('trades')}catch(x){$('msg').textContent='Import failed: '+x.message}
  incoming=null;$('tx').textContent='Import trades (xlsx)';
 };
 $('txfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
