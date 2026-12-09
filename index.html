@@ -24,7 +24,7 @@ th{background:var(--head);color:#fff}tr.t td{font-weight:700;background:var(--ti
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:min(360px,94vw)}dialog form{display:grid;gap:8px}#msg{min-height:1.4em}
 .mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),400px))}.mini td,.mini th{padding:2px 6px}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 20</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 21</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false">Daily log</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -53,7 +53,7 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:
 <div id="tabBackup" hidden><h2>Automatic backup to a folder</h2>
 <p>Choose a folder once. While the app is open, every change to trades or prices is saved there as a JSON file (one per day). After reopening, press Reconnect saved folder if asked.</p>
 <p id="astat" role="status"></p><p id="alast"></p>
-<div class="bar"><button class="p" id="arec">Reconnect saved folder</button><button id="apick">Choose / change folder</button><button id="anow">Back up to folder now</button><button id="astop">Stop automatic backups</button></div></div>
+<div class="bar"><button class="p" id="arec">Reconnect saved folder</button><button id="apick">Choose / change folder</button><button id="anow">Back up to folder now</button><button id="astop">Stop automatic backups</button><button id="adl">Download backup file</button></div></div>
 <div id="tabLog" hidden><h2>Daily log: portfolio vs Nifty 50</h2>
 <p>A day is recorded each time you import prices, and updated if you change trades that day. It uses the change columns of your price file.</p>
 <div class="bar"><button class="p" id="logrec">Record today now</button></div>
@@ -392,12 +392,20 @@ $('bf').onsubmit=e=>{e.preventDefault();
  try{S=clean({trades:[...S.trades,...add],cmp:S.cmp,day:S.day,meta:S.meta});$('bdlg').close();touch('trades');$('msg').textContent=`Added ${add.length} SIP buys.`}catch(x){$('berr').textContent=x.message}
 };
 let folder=null,granted=false,chain=Promise.resolve();
-const can=!window.claude&&!!window.showDirectoryPicker;
+function whyNot(){
+ const ua=navigator.userAgent,name=navigator.brave?'Brave':/Firefox/.test(ua)?'Firefox':/Edg\//.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'this browser';
+ if(window.claude)return 'This is the preview inside Claude, which blocks folder access. Open the app from its own web address or downloaded file.';
+ if(!window.isSecureContext)return 'This page is not opened over HTTPS, so the browser blocks folder access.';
+ if(window.top!==window.self)return 'The app is running inside a frame, which blocks folder access. Open it in its own browser tab.';
+ if(!window.showDirectoryPicker)return `${name}${/Mobi|Android/.test(ua)?' on a phone':''} does not support choosing a backup folder. Use Chrome or Edge on a computer${name==='Brave'?' (Brave needs the File System Access API flag turned on)':''}. Until then, use Download backup file below.`;
+ return '';
+}
+const why=whyNot(),can=!why;
 const store=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('sip-backup',1);
  o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>no(o.error);
  o.onsuccess=()=>{const tx=o.result.transaction('h',mode),q=fn(tx.objectStore('h'));tx.oncomplete=()=>{o.result.close();ok(q.result)};tx.onerror=()=>no(tx.error)}});
 function status(problem){
- $('astat').textContent=problem||(!can?'Automatic backup needs the downloaded app file opened in Chrome or Edge on a computer.':!folder?'No folder chosen. Automatic backup is off.':granted?`Folder: ${folder.name}. Automatic backup is on.`:`Folder: ${folder.name}. Press Reconnect saved folder; changes are not being backed up.`);
+ $('astat').textContent=problem||(!can?why:!folder?'No folder chosen. Automatic backup is off.':granted?`Folder: ${folder.name}. Automatic backup is on.`:`Folder: ${folder.name}. Press Reconnect saved folder; changes are not being backed up.`);
  $('astat').className=problem||(folder&&!granted)?'dn':granted?'up':'';
  $('t2').textContent=!can?'Backup':granted&&!problem?'Backup (on)':folder?'Backup (needs attention)':'Backup (off)';
  let last='';try{last=localStorage.getItem('sip-auto-last')||''}catch{}
@@ -423,6 +431,7 @@ function autoBackup(){
 $('apick').onclick=async()=>{try{folder=await showDirectoryPicker({mode:'readwrite'});granted=true;await store('readwrite',o=>o.put(folder,'dir'));status();autoBackup()}catch(x){if(x.name!=='AbortError')status('Could not use that folder: '+x.message)}};
 $('arec').onclick=async()=>{try{granted=await folder.requestPermission({mode:'readwrite'})==='granted';status();autoBackup()}catch(x){status('Could not reconnect: '+x.message)}};
 $('anow').onclick=autoBackup;
+$('adl').onclick=()=>$('exp').click();
 $('astop').onclick=async()=>{folder=null;granted=false;try{await store('readwrite',o=>o.delete('dir'))}catch{}status()};
 const PANES={main:['t1','tabMain'],log:['t3','tabLog'],backup:['t2','tabBackup']};
 const tab=v=>{for(const k in PANES){const[b,d]=PANES[k];$(d).hidden=k!==v;$(b).className=k===v?'p':'';$(b).setAttribute('aria-pressed',k===v)}};
