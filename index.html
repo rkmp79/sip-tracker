@@ -24,25 +24,39 @@ th{background:var(--head);color:#fff}tr.t td{font-weight:700;background:var(--ti
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:min(360px,94vw)}dialog form{display:grid;gap:8px}#msg{min-height:1.4em}
 .mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),400px))}.mini td,.mini th{padding:2px 6px}
 .cw{position:relative;margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.ch{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:flex-start;margin-bottom:6px}.ch small{display:block;color:var(--mut)}.lg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px}.lg i,.tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:6px 10px;border-radius:6px;font-size:12px;white-space:nowrap;box-shadow:0 2px 8px #0003}
+body{max-width:1440px;margin:0 auto;padding:20px 20px 40px}
+h1{display:flex;align-items:baseline;gap:10px}h2{font-size:15px;margin:26px 0 8px}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}.grp{display:flex;flex-wrap:wrap;gap:8px}.grp.r{margin-left:auto}
+input,select,button{height:34px;padding:0 12px;border-radius:8px}button:hover:not(:disabled){filter:brightness(1.15)}
+#stamp{font-size:12px;margin:2px 0 0}.note{font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}
+#kpi,#logk{grid-template-columns:repeat(6,1fr);gap:10px;border:0;background:none}#logk{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#kpi div,#logk div{background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:12px 8px 10px;font-size:12px;color:var(--mut)}
+#kpi b,#logk b{color:var(--ink);font-size:20px;margin-top:2px}
+@media(max-width:900px){#kpi{grid-template-columns:repeat(3,1fr)}}@media(max-width:520px){#kpi{grid-template-columns:repeat(2,1fr)}}
+#vs{display:inline-block;background:var(--tint);border:1px solid var(--line);border-radius:999px;padding:5px 14px;margin:14px 0 0;color:var(--ink)}#vs:empty{display:none}
+#msg:empty{display:none}#msg{margin:6px 0}td input{height:26px;padding:0 6px;border-radius:6px;width:96px}td button{height:24px;padding:0 8px;border-radius:6px}
+td,th{padding:5px 10px}tr:hover td{background:var(--tint)}tr.t:hover td{background:var(--tint)}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 24</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 27</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false">Daily log</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
-<div class="bar"><button class="p" id="add" disabled>Add transaction</button><button class="p" id="bulk">Bulk SIP entry</button><button id="again" disabled>Repeat last SIP</button><button id="tx" disabled>Import trades (xlsx)</button><input type="file" id="txfile" accept=".xlsx" hidden><button id="px" disabled>Import prices (xlsx)</button><button id="rep" disabled>Export report (xlsx)</button><button id="exp" disabled>Export JSON</button><button id="imp" disabled>Import JSON</button>
-<input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="pxfile" accept=".xlsx" hidden></div>
+<div class="top"><div class="grp"><button class="p" id="add" disabled>Add transaction</button><button class="p" id="bulk">Bulk SIP entry</button><button id="again" disabled>Repeat last SIP</button></div>
+<div class="grp r"><button id="tx" disabled>Import trades (xlsx)</button><button id="px" disabled>Import prices (xlsx)</button><button id="rep" disabled>Export report (xlsx)</button><button id="exp" disabled>Export JSON</button><button id="imp" disabled>Import JSON</button></div>
+<input type="file" id="txfile" accept=".xlsx" hidden><input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="pxfile" accept=".xlsx" hidden></div>
 <p id="stamp"></p>
 <p id="msg" role="status">Loading your data…</p>
-<div class="bar">
+<div class="filters">
 <label>Symbol<input id="fs" placeholder="All"></label>
 <label>Type<select id="ft"><option value="">All</option><option>buy</option><option>sell</option><option>bonus</option><option>split</option><option>dividend</option></select></label>
 <label>Remarks<select id="fr"></select></label>
 <label>From<input type="date" id="fa"></label><label>To<input type="date" id="fb"></label>
 <button id="clr">Clear filters</button></div>
 <div id="kpi"></div>
-<div class="two mini"><section><h2>Top gainers (1D)</h2><div class="w" id="gainers"></div></section><section><h2>Top losers (1D)</h2><div class="w" id="losers"></div></section><section><h2>Gainers vs losers (1D)</h2><div class="w" id="breadth"></div></section></div>
 <p id="vs"></p>
-<p>1D change uses the change column of your price file. Shares bought on the price date are measured from their buy price.</p>
+<div class="two mini"><section><h2>Top gainers (1D)</h2><div class="w" id="gainers"></div></section><section><h2>Top losers (1D)</h2><div class="w" id="losers"></div></section><section><h2>Gainers vs losers (1D)</h2><div class="w" id="breadth"></div></section></div>
+<p class="note">1D change uses the change column of your price file. Shares bought on the price date are measured from their buy price.</p>
 <div class="two"><section><h2>Summary by stock</h2><div class="w" id="stocks"></div></section>
 <section><h2>Monthly summary</h2><div class="w" id="months"></div></section></div>
 <h2>Trades</h2><div class="w" id="trades"></div>
@@ -143,9 +157,11 @@ function agg(rs){
 const group=(rs,key)=>Object.entries(rs.reduce((o,r)=>((o[key(r)]??=[]).push(r),o),{}));
 const table=(h,rows,tot)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${[...rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`),tot&&rows.length?`<tr class="t">${tot.map(x=>`<td>${x}</td>`).join('')}</tr>`:''].join('')}</table>${rows.length?'':'<p>No matching trades. Add a transaction or clear filters.</p>'}`;
 
+function holder(h){return h?`${esc(h.s)} <small class="${col(h.pl)}" style="display:block;font-weight:400;font-size:11px">${pc(h.ret)} (${pl(h.pl)})</small>`:'–'}
+function mover(m){return m?`${esc(m.sym)} <small class="${col(m.c)}" style="display:block;font-weight:400;font-size:11px">${pc(m.pct)} (${pl2(m.gain)})</small>`:'–'}
 function nifty(){const x=S.meta?.nifty;if(!x)return '–';
  const p=x.c==null?null:x.c/(x.v-x.c)*100;
- return n(x.v,2)+(p==null?'':`<small class="${col(x.c)}" style="display:block;font-weight:400;font-size:10px">${pl2(x.c)} (${pc(p)})</small>`)}
+ return n(x.v,2)+(p==null?'':` <small class="${col(x.c)}" style="display:block;font-weight:400;font-size:11px">${pl2(x.c)} (${pc(p)})</small>`)}
 function render(){
  renderLog();
  const when=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'not recorded yet',m=S.meta||{};
@@ -169,7 +185,8 @@ function render(){
  const nx=S.meta?.nifty,pp=T.cur-T.day>0&&mv.length?T.day/(T.cur-T.day)*100:null,np=nx&&nx.c!=null?nx.c/(nx.v-nx.c)*100:null;
  $('vs').innerHTML=pp!=null&&np!=null?`Today: portfolio ${pc(pp)} vs Nifty 50 ${pc(np)}: <b class="${col(pp-np)}">${pp>=np?'ahead':'behind'} by ${Math.abs(pp-np).toFixed(2)} points</b>`:'';
 
- $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['Nifty 50',nifty()],['1D gain',pl(T.day)+` <small class="${col(T.day)}">(${pc(T.cur-T.day>0?T.day/(T.cur-T.day)*100:null)})</small>`],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['Realised P&L',pl(T.real)],['Dividends',n(T.div,2)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+ const hold=group(bs.filter(x=>x.open>0),x=>x.symbol).map(([s,g])=>({s,...agg(g)})).filter(h=>h.ret!=null);
+ $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['1D gain',pl(T.day)+` <small class="${col(T.day)}" style="display:block;font-weight:400;font-size:11px">(${pc(T.cur-T.day>0?T.day/(T.cur-T.day)*100:null)})</small>`],['Nifty 50',nifty()],['Top gainer',holder(hold.filter(h=>h.ret>0).sort((a,b)=>b.ret-a.ret)[0])],['Top loser',holder(hold.filter(h=>h.ret<0).sort((a,b)=>a.ret-b.ret)[0])],['Realised P&L',pl(T.real)],['Dividends',n(T.div,2)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
  $('trades').innerHTML=table(['Symbol','Trade date','Type','Qty','Price','Value','CMP','Current value','P&L','P&L %','Days','XIRR','Remarks',''],rs.map(x=>{
   const buy=x.type==='buy',g=agg([x]);
   if(!['buy','sell'].includes(x.type)){const dv=x.type==='dividend';return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,dv?'':x.qty+':'+x.price,dv?n(x.price,2):'','','','',dv?pl2(x.div||0):'','','','',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}
