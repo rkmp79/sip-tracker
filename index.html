@@ -38,7 +38,7 @@ input,select,button{height:34px;padding:0 12px;border-radius:8px}button:hover:no
 #msg:empty{display:none}#msg{margin:6px 0}td input{height:26px;padding:0 6px;border-radius:6px;width:96px}td button{height:24px;padding:0 8px;border-radius:6px}
 td,th{padding:5px 10px}tr:hover td{background:var(--tint)}tr.t:hover td{background:var(--tint)}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 27</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 28</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false">Daily log</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -162,6 +162,17 @@ function mover(m){return m?`${esc(m.sym)} <small class="${col(m.c)}" style="disp
 function nifty(){const x=S.meta?.nifty;if(!x)return '–';
  const p=x.c==null?null:x.c/(x.v-x.c)*100;
  return n(x.v,2)+(p==null?'':` <small class="${col(x.c)}" style="display:block;font-weight:400;font-size:11px">${pl2(x.c)} (${pc(p)})</small>`)}
+let sortCol=null,sortDir=1;
+function sortRows(rs){
+ if(sortCol==null)return rs;
+ const val=x=>{const b=x.type==='buy',ca=!['buy','sell'].includes(x.type),g=b?agg([x]):null,px=x.price/(x.adj||1);
+  return[x.symbol,x.date,x.type,x.qty,ca&&x.type!=='dividend'?null:px,ca?null:x.qty*px,ca?null:cmp(x),b?g.cur:null,b?g.pl:x.type==='sell'?x.real:x.type==='dividend'?x.div:null,b?g.ret:null,Math.max(0,days(x.date,today())),b?g.xirr:null,x.remarks]};
+ const kv=new Map(rs.map(x=>[x,val(x)]));
+ return[...rs].sort((a,b)=>{const p=kv.get(a)[sortCol],q=kv.get(b)[sortCol];
+  if(p==null||q==null)return p==null&&q==null?0:p==null?1:-1;
+  return(typeof p==='string'?p.localeCompare(q):p-q)*sortDir});
+}
+function sortBy(c){if(sortCol!==c){sortCol=c;sortDir=1}else if(sortDir===1)sortDir=-1;else{sortCol=null;sortDir=1}render()}
 function render(){
  renderLog();
  const when=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'not recorded yet',m=S.meta||{};
@@ -187,10 +198,12 @@ function render(){
 
  const hold=group(bs.filter(x=>x.open>0),x=>x.symbol).map(([s,g])=>({s,...agg(g)})).filter(h=>h.ret!=null);
  $('kpi').innerHTML=[['Invested',n(T.inv)],['Current value',n(T.cur)],['Unrealised P&L',pl(T.pl)],['Return',pc(T.ret)],['1D gain',pl(T.day)+` <small class="${col(T.day)}" style="display:block;font-weight:400;font-size:11px">(${pc(T.cur-T.day>0?T.day/(T.cur-T.day)*100:null)})</small>`],['Nifty 50',nifty()],['Top gainer',holder(hold.filter(h=>h.ret>0).sort((a,b)=>b.ret-a.ret)[0])],['Top loser',holder(hold.filter(h=>h.ret<0).sort((a,b)=>a.ret-b.ret)[0])],['Realised P&L',pl(T.real)],['Dividends',n(T.div,2)],['Trades',T.count],['XIRR',pc(T.xirr)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
- $('trades').innerHTML=table(['Symbol','Trade date','Type','Qty','Price','Value','CMP','Current value','P&L','P&L %','Days','XIRR','Remarks',''],rs.map(x=>{
+ $('trades').innerHTML=table(['Symbol','Trade date','Type','Qty','Price','Value','CMP','Current value','P&L','P&L %','Days','XIRR','Remarks',''],sortRows(rs).map(x=>{
   const buy=x.type==='buy',g=agg([x]);
   if(!['buy','sell'].includes(x.type)){const dv=x.type==='dividend';return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,dv?'':x.qty+':'+x.price,dv?n(x.price,2):'','','','',dv?pl2(x.div||0):'','','','',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}
   return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,x.qty,n(x.price/(x.adj||1),2),n(x.qty*x.price/(x.adj||1)),n(cmp(x),2),buy?n(g.cur):'–',pl(buy?g.pl:x.real),buy?pc(g.ret):'–',Math.max(0,days(x.date,today())),buy?pc(g.xirr):'–',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}));
+ [...$('trades').querySelectorAll('th')].forEach((th,i)=>{if(i>12)return;th.dataset.c=i;th.tabIndex=0;th.setAttribute('role','button');th.style.cursor='pointer';th.title='Click to sort';
+  if(sortCol===i){th.textContent+=sortDir>0?' ▲':' ▼';th.setAttribute('aria-sort',sortDir>0?'ascending':'descending')}});
  const st=group(bs,x=>x.symbol).map(([s,g])=>({s,...agg(g)})).sort((x,y)=>y.cur-x.cur);
  $('stocks').innerHTML=table(['Symbol','Trades','Qty','Invested','CMP','Current value','P&L','Return','Weight'],st.map(g=>[esc(g.s),g.count,g.qty,n(g.inv),`<input type="number" step="any" min="0" aria-label="CMP ${esc(g.s)}" data-c="${esc(g.s)}" value="${S.cmp[g.s]??''}">`,n(g.cur),pl(g.pl),pc(g.ret),(T.cur?g.cur/T.cur*100:0).toFixed(1)+'%']),['Total',bs.length,T.qty,n(T.inv),'',n(T.cur),pl(T.pl),pc(T.ret),'100%']);
  $('months').innerHTML=table(['Month','Invested','Current value','P&L','P&L %'],group(bs,x=>x.date.slice(0,7)).map(([m,g])=>{const v=agg(g);return[new Date(m+'-15').toLocaleString('en-IN',{month:'short',year:'numeric'}),n(v.inv),n(v.cur),pl(v.pl),pc(v.ret)]}),['Total',n(T.inv),n(T.cur),pl(T.pl),pc(T.ret)]);
@@ -250,7 +263,8 @@ $('f').onsubmit=e=>{e.preventDefault();
  const t=Object.fromEntries(new FormData(e.target));t.id=editId||String(Date.now());
  try{S=clean({trades:[...S.trades.filter(x=>x.id!==editId),t],cmp:S.cmp,day:S.day,meta:S.meta});$('dlg').close();touch('trades')}catch(x){$('err').textContent=x.message}
 };
-$('trades').onclick=e=>{const{e:ed,d}=e.target.dataset;if(!ready)return;
+$('trades').onkeydown=e=>{const th=e.target.closest('th[data-c]');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(+th.dataset.c)}};
+$('trades').onclick=e=>{const th=e.target.closest('th[data-c]');if(th)return sortBy(+th.dataset.c);const{e:ed,d}=e.target.dataset;if(!ready)return;
  if(ed)open(S.trades.find(x=>x.id===ed));
  if(d){if(armed!==d){armed=d;return render()}
   const left=S.trades.filter(x=>x.id!==d);armed=null;
