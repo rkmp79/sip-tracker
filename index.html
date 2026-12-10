@@ -23,8 +23,9 @@ th{background:var(--head);color:#fff}tr.t td{font-weight:700;background:var(--ti
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:0 24px}.two>section{min-width:0}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:min(360px,94vw)}dialog form{display:grid;gap:8px}#msg{min-height:1.4em}
 .mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),400px))}.mini td,.mini th{padding:2px 6px}
+.cw{position:relative;margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.ch{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:flex-start;margin-bottom:6px}.ch small{display:block;color:var(--mut)}.lg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px}.lg i,.tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:6px 10px;border-radius:6px;font-size:12px;white-space:nowrap;box-shadow:0 2px 8px #0003}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 21</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 23</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false">Daily log</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -330,6 +331,49 @@ function snap(force){
  m.log=log.sort((a,b)=>a.d.localeCompare(b.d)).slice(-800);
 }
 let armedLog=null;
+
+const SC={inv:'#5b7fd0',val:'#4caf78',nif:'#d9904f'};
+function drawLogChart(E){
+ const box=$('logc');
+ if(E.length<2){box.innerHTML='<p>The chart appears after two days of data.</p>';return}
+ // what the same money would be worth if each rupee went into Nifty 50 on the day it was invested
+ let units=null,pi=0,pn=null;
+ const rows=E.map(e=>{const nv=e.nv??pn;let h=null;
+  if(nv!=null){units=units==null?e.inv/nv:units+(e.inv-pi)/nv;pn=nv;h=units*nv}
+  pi=e.inv;return{t:Date.parse(e.d),d:e.d,inv:e.inv,val:e.val,h}});
+ const W=Math.max(300,Math.floor(box.clientWidth)-30),H=W<560?240:320,L=W<560?50:64,R=20,T=14,B=30,P=Math.min(28,W/16);
+ const all=rows.flatMap(r=>[r.inv,r.val,r.h]).filter(v=>v!=null);
+ let lo=Math.min(...all),hi=Math.max(...all);if(hi===lo){hi+=1;lo-=1}
+ const pad=(hi-lo)*.15;lo-=pad;hi+=pad;
+ const raw=(hi-lo)/4,mag=10**Math.floor(Math.log10(raw)),f=raw/mag,step=(f<=1?1:f<=2?2:f<=5?5:10)*mag;
+ lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+ const t0=rows[0].t,t1=rows[rows.length-1].t,x=t=>L+P+(t-t0)/((t1-t0)||1)*(W-L-R-2*P),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ const fy=v=>Math.abs(v)>=1e7?(v/1e7).toFixed(2)+' Cr':Math.abs(v)>=1e5?(v/1e5).toFixed(2)+' L':n(v);
+ let grid='';for(let v=lo;v<=hi+step/2;v+=step)grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" opacity=".7"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${fy(v)}</text>`;
+ const every=Math.max(1,Math.ceil(rows.length/(W<560?4:8))),lab=d=>new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}).replace(' ','-');
+ rows.forEach((r,k)=>{if(k%every===0||k===rows.length-1)grid+=`<line x1="${x(r.t)}" x2="${x(r.t)}" y1="${H-B}" y2="${H-B+5}" stroke="var(--mut)"/><text x="${x(r.t)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${lab(r.d)}</text>`});
+ const pts=k=>rows.filter(r=>r[k]!=null).map(r=>[x(r.t),y(r[k])]);
+ const smooth=k=>{const p=pts(k);if(p.length<2)return'';let d=`M${p[0][0]} ${p[0][1]}`;
+  for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;d+=`C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6},${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6},${c[0]} ${c[1]}`}return d};
+ const straight=k=>pts(k).map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('');
+ const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const dots=(k,c)=>rows.length>31?'':pts(k).map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="${c}" stroke="var(--bg)" stroke-width="1.5"/>`).join('');
+ const names={inv:'Amount invested',val:'Worth of investment',h:'Worth if invested in Nifty 50'},cols={inv:SC.inv,val:SC.val,h:SC.nif},last=rows[rows.length-1];
+ const area=smooth('val')+`L${x(t1)} ${H-B}L${x(t0)} ${H-B}Z`;
+ box.innerHTML=`<div class="cw"><div class="ch"><div><b>Performance graph</b><small>Your money versus the same money in Nifty 50</small></div>
+ <div class="lg">${['inv','val','h'].filter(k=>last[k]!=null).map(k=>`<span><i style="background:${cols[k]}"></i>${names[k]} <b>${n(last[k])}</b></span>`).join('')}</div></div>
+ <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Amount invested, portfolio worth and the same money invested in Nifty 50, by day" style="display:block;touch-action:pan-y"><defs><linearGradient id="lga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SC.val}" stop-opacity=".28"/><stop offset="1" stop-color="${SC.val}" stop-opacity="0"/></linearGradient></defs>
+ ${grid}<path d="${area}" fill="url(#lga)"/>${line(straight('inv'),SC.inv,2)}${line(smooth('h'),SC.nif,2.2)}${line(smooth('val'),SC.val,2.6)}${dots('inv',SC.inv)}${dots('h',SC.nif)}${dots('val',SC.val)}<g id="hv" hidden></g></svg><div class="tip" hidden></div></div>`;
+ const svg=box.querySelector('svg'),hv=svg.querySelector('#hv'),tip=box.querySelector('.tip');
+ const move=ev=>{const px=ev.clientX-svg.getBoundingClientRect().left;
+  let k=0;rows.forEach((q,i)=>{if(Math.abs(x(q.t)-px)<Math.abs(x(rows[k].t)-px))k=i});
+  const q=rows[k],gx=x(q.t),ks=['inv','val','h'].filter(m=>q[m]!=null);
+  hv.innerHTML=`<line x1="${gx}" x2="${gx}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="3 3"/>`+ks.map(m=>`<circle cx="${gx}" cy="${y(q[m])}" r="5.5" fill="${cols[m]}" stroke="var(--bg)" stroke-width="2"/>`).join('');
+  hv.removeAttribute('hidden');
+  tip.innerHTML=`<b>${new Date(q.d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replace(/ /g,'-')}</b>`+ks.map(m=>`<div><i style="background:${cols[m]}"></i>${names[m]}: <b>${n(q[m])}</b></div>`).join('')+(q.h!=null?`<div>Difference vs Nifty: <b class="${col(q.val-q.h)}">${q.val-q.h>0?'+':''}${n(q.val-q.h)}</b></div>`:'');
+  tip.hidden=false;const cw=box.querySelector('.cw'),c=cw.getBoundingClientRect(),r=svg.getBoundingClientRect(),ox=r.left-c.left-cw.clientLeft,oy=r.top-c.top-cw.clientTop,left=gx>W*.6;tip.style.top=(oy+12)+'px';tip.style.left=left?'auto':(ox+gx+14)+'px';tip.style.right=left?(cw.clientWidth-ox-gx+14)+'px':'auto'};
+ svg.onpointermove=move;svg.onpointerdown=move;svg.onpointerleave=()=>{hv.setAttribute('hidden','');tip.hidden=true};
+}
 function renderLog(){
  const full=Array.isArray(S.meta?.log)?S.meta.log:[],first=!$('ly').options.length,pv=$('ly').value;
  $('ly').innerHTML='<option value="">All</option>'+[...new Set([...full.map(e=>e.d.slice(0,4)),today().slice(0,4)])].sort().reverse().map(y=>`<option>${y}</option>`).join('');
@@ -339,12 +383,7 @@ function renderLog(){
  const stat=(k,v)=>`<div>${k}<b>${v}</b></div>`;
  $('logk').innerHTML=ok.length?[stat('Days compared',ok.length),stat('Days ahead of Nifty',`${ahead} of ${ok.length}`),stat('Portfolio (compounded)',pc(P)),stat('Nifty 50 (compounded)',pc(N)),stat('Difference',`<span class="${col(P-N)}">${P-N>0?'+':''}${(P-N).toFixed(2)} pts</span>`)].join(''):'';
  $('logk').hidden=!ok.length;
- // chart of compounded returns
- let a=1,b=1;const pts=ok.map(e=>[e.d,(a*=1+e.pct/100)*100-100,(b*=1+e.np/100)*100-100]);
- if(pts.length<2)$('logc').innerHTML='<p>The chart appears after two days of data.</p>';
- else{const W=600,H=170,L=40,all=pts.flatMap(x=>[x[1],x[2],0]),lo=Math.min(...all),hi=Math.max(...all),y=v=>H-14-(v-lo)/((hi-lo)||1)*(H-28),x=i=>L+i/(pts.length-1)*(W-L-8);
-  const path=k=>pts.map((q,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(q[k]).toFixed(1)).join('');
-  $('logc').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Compounded daily return of portfolio and Nifty 50" style="width:100%;max-width:700px"><line x1="${L}" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><text x="2" y="${y(hi)+4}" font-size="10" fill="var(--mut)">${hi.toFixed(1)}%</text><text x="2" y="${y(lo)+4}" font-size="10" fill="var(--mut)">${lo.toFixed(1)}%</text><path d="${path(1)}" fill="none" stroke="#2f7fd8" stroke-width="2"/><path d="${path(2)}" fill="none" stroke="#e08a1e" stroke-width="2"/><text x="${L+4}" y="12" font-size="11" fill="#2f7fd8">Portfolio</text><text x="${L+64}" y="12" font-size="11" fill="#e08a1e">Nifty 50</text></svg>`}
+ drawLogChart([...log]);
  $('logt').innerHTML=!log.length?'<p>No entries for this period. Choose All to see the full log.</p>':table(['Date','Portfolio value','Change','Change %','Nifty 50','Nifty change','Nifty %','vs Nifty','Result',''],log.reverse().map(e=>{
   const d=e.pct!=null&&e.np!=null?e.pct-e.np:null,f=v=>v==null?'–':pl2(v);
   return[e.d.split('-').reverse().join('/'),n(e.val),f(e.chg),e.pct==null?'–':pc(e.pct),e.nv==null?'–':n(e.nv,2),f(e.nc),e.np==null?'–':pc(e.np),d==null?'–':`<span class="${col(d)}">${d>0?'+':''}${d.toFixed(2)}</span>`,d==null?'–':d>=0?'Ahead':'Behind',`<button data-ld="${e.d}">${armedLog===e.d?'Confirm delete':'Delete'}</button>`]}));
@@ -435,7 +474,8 @@ $('adl').onclick=()=>$('exp').click();
 $('astop').onclick=async()=>{folder=null;granted=false;try{await store('readwrite',o=>o.delete('dir'))}catch{}status()};
 const PANES={main:['t1','tabMain'],log:['t3','tabLog'],backup:['t2','tabBackup']};
 const tab=v=>{for(const k in PANES){const[b,d]=PANES[k];$(d).hidden=k!==v;$(b).className=k===v?'p':'';$(b).setAttribute('aria-pressed',k===v)}};
-$('t1').onclick=()=>tab('main');$('t2').onclick=()=>tab('backup');$('t3').onclick=()=>tab('log');
+$('t1').onclick=()=>tab('main');$('t2').onclick=()=>tab('backup');$('t3').onclick=()=>{tab('log');renderLog()};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('tabLog').hidden)renderLog()},150)});
 (async()=>{if(can)try{folder=await store('readonly',o=>o.get('dir'))||null;if(folder)granted=await folder.queryPermission({mode:'readwrite'})==='granted'}catch{folder=null}status()})();
 $('again').onclick=()=>{
  const sip=S.trades.filter(t=>t.type==='buy'&&t.remarks.toUpperCase()==='SIP'),d=sip.map(t=>t.date).sort().pop();
