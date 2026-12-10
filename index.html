@@ -25,7 +25,7 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:
 .mini{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),400px))}.mini td,.mini th{padding:2px 6px}
 .cw{position:relative;margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.ch{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:flex-start;margin-bottom:6px}.ch small{display:block;color:var(--mut)}.lg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px}.lg i,.tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:6px 10px;border-radius:6px;font-size:12px;white-space:nowrap;box-shadow:0 2px 8px #0003}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 23</small></h1>
+<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 24</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false">Daily log</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -474,7 +474,13 @@ $('adl').onclick=()=>$('exp').click();
 $('astop').onclick=async()=>{folder=null;granted=false;try{await store('readwrite',o=>o.delete('dir'))}catch{}status()};
 const PANES={main:['t1','tabMain'],log:['t3','tabLog'],backup:['t2','tabBackup']};
 const tab=v=>{for(const k in PANES){const[b,d]=PANES[k];$(d).hidden=k!==v;$(b).className=k===v?'p':'';$(b).setAttribute('aria-pressed',k===v)}};
-$('t1').onclick=()=>tab('main');$('t2').onclick=()=>tab('backup');$('t3').onclick=()=>{tab('log');renderLog()};
+const TABN={main:'portfolio',log:'daily-log',backup:'backup'};
+$('t1').onclick=()=>{location.hash=TABN.main};$('t2').onclick=()=>{location.hash=TABN.backup};$('t3').onclick=()=>{location.hash=TABN.log};
+const fromHash=()=>Object.keys(TABN).find(k=>TABN[k]===location.hash.slice(1));
+const show=v=>{tab(v);try{localStorage.setItem('sip-tab',v)}catch{}if(v==='log')renderLog()};
+addEventListener('hashchange',()=>show(fromHash()||'main'));
+let savedTab=null;try{savedTab=localStorage.getItem('sip-tab')}catch{}
+show(fromHash()||(PANES[savedTab]?savedTab:'main'));
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('tabLog').hidden)renderLog()},150)});
 (async()=>{if(can)try{folder=await store('readonly',o=>o.get('dir'))||null;if(folder)granted=await folder.queryPermission({mode:'readwrite'})==='granted'}catch{folder=null}status()})();
 $('again').onclick=()=>{
