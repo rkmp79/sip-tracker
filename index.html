@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SIP Investments</title>
+<title>Rajesh's Stock Room</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f3864'/%3E%3Cpath d='M6 23l7-8 5 4 8-11' fill='none' stroke='%234cc98a' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A stock SIP portfolio tracker in INR. Add and edit transactions, update market prices, filter, and export or import JSON. Spreadsheet-style tables, with stock prices importable from xlsx.">
 <style>
@@ -37,8 +37,10 @@ input,select,button{height:34px;padding:0 12px;border-radius:8px}button:hover:no
 #vs{display:inline-block;background:var(--tint);border:1px solid var(--line);border-radius:999px;padding:5px 14px;margin:14px 0 0;color:var(--ink)}#vs:empty{display:none}
 #msg:empty{display:none}#msg{margin:6px 0}td input{height:26px;padding:0 6px;border-radius:6px;width:96px}td button{height:24px;padding:0 8px;border-radius:6px}
 td,th{padding:5px 10px}tr:hover td{background:var(--tint)}tr.t:hover td{background:var(--tint)}
+tr.hi td{background:rgba(245,166,35,.18)}tr.hi td:first-child{box-shadow:inset 4px 0 0 #f5a623;font-weight:700}
+tr.hi td:first-child::after{content:'★ 50%+';margin-left:8px;padding:1px 7px;border-radius:999px;background:#f5a623;color:#1b2433;font-size:11px}
 </style></head><body>
-<h1>SIP Investments <small style="font-size:12px;color:var(--mut)">version 29</small></h1>
+<h1>Rajesh's Stock Room <small style="font-size:12px;color:var(--mut)">version 32</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false">Daily log</button><button id="t2" aria-pressed="false">Backup</button></div>
 <div id="tabMain">
@@ -60,6 +62,7 @@ td,th{padding:5px 10px}tr:hover td{background:var(--tint)}tr.t:hover td{backgrou
 <div class="two"><section><h2>Summary by stock</h2><div class="w" id="stocks"></div></section>
 <section><h2>Monthly summary</h2><div class="w" id="months"></div></section></div>
 <h2>Trades</h2><div class="w" id="trades"></div>
+<div class="bar" id="tpage" style="align-items:center"><button id="tmore">Show 10 more</button><button id="tless">Show 10 fewer</button><span id="tcount" style="color:var(--mut)"></span></div>
 
 
 <h2>Capital gains by financial year</h2><div class="w" id="gains"></div>
@@ -162,7 +165,13 @@ function mover(m){return m?`${esc(m.sym)} <small class="${col(m.c)}" style="disp
 function nifty(){const x=S.meta?.nifty;if(!x)return '–';
  const p=x.c==null?null:x.c/(x.v-x.c)*100;
  return n(x.v,2)+(p==null?'':` <small class="${col(x.c)}" style="display:block;font-weight:400;font-size:11px">${pl2(x.c)} (${pc(p)})</small>`)}
-let sortCol=null,sortDir=1;
+let sortCol=null,sortDir=1,shown=10;
+function pageTrades(){const rows=[...$('trades').querySelectorAll('tr')].slice(1),total=rows.length,v=Math.min(shown,total);
+ rows.forEach((tr,i)=>tr.hidden=i>=shown);
+ $('tpage').style.display=total>10?'':'none';$('tmore').hidden=v>=total;$('tless').hidden=v<=10;
+ $('tcount').textContent=`Showing ${v} of ${total} trades`}
+$('tmore').onclick=()=>{shown+=10;pageTrades()};
+$('tless').onclick=()=>{shown=Math.max(10,(Math.ceil(Math.min(shown,$('trades').querySelectorAll('tr').length-1)/10)-1)*10);pageTrades()};
 function sortRows(rs){
  if(sortCol==null)return rs;
  const val=x=>{const b=x.type==='buy',ca=!['buy','sell'].includes(x.type),g=b?agg([x]):null,px=x.price/(x.adj||1);
@@ -211,12 +220,14 @@ function render(){
   const buy=x.type==='buy',g=agg([x]);
   if(!['buy','sell'].includes(x.type)){const dv=x.type==='dividend';return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,dv?'':x.qty+':'+x.price,dv?n(x.price,2):'','','','',dv?pl2(x.div||0):'','','','',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}
   return[esc(x.symbol),x.date.split('-').reverse().join('/'),x.type,x.qty,n(x.price/(x.adj||1),2),n(x.qty*x.price/(x.adj||1)),n(cmp(x),2),buy?n(g.cur):'–',pl(buy?g.pl:x.real),buy?pc(g.ret):'–',Math.max(0,days(x.date,today())),buy?pc(g.xirr):'–',esc(x.remarks),`<button data-e="${esc(x.id)}">Edit</button> <button data-d="${esc(x.id)}">${armed===x.id?'Confirm delete':'Delete'}</button>`]}));
+ pageTrades();
  [...$('trades').querySelectorAll('th')].forEach((th,i)=>{if(i>12)return;th.dataset.c=i;th.tabIndex=0;th.setAttribute('role','button');th.style.cursor='pointer';th.title='Click to sort';
   if(sortCol===i){th.textContent+=sortDir>0?' ▲':' ▼';th.setAttribute('aria-sort',sortDir>0?'ascending':'descending')}});
  const st=group(bs,x=>x.symbol).map(([s,g])=>({s,...agg(g)})).sort((x,y)=>y.cur-x.cur);
  $('stocks').innerHTML=table(['Symbol','Trades','Qty','Invested','CMP','Current value','P&L','Return','Weight'],sortStocks(st).map(g=>[esc(g.s),g.count,g.qty,n(g.inv),`<input type="number" step="any" min="0" aria-label="CMP ${esc(g.s)}" data-c="${esc(g.s)}" value="${S.cmp[g.s]??''}">`,n(g.cur),pl(g.pl),pc(g.ret),(T.cur?g.cur/T.cur*100:0).toFixed(1)+'%']),['Total',bs.length,T.qty,n(T.inv),'',n(T.cur),pl(T.pl),pc(T.ret),'100%']);
  [...$('stocks').querySelectorAll('th')].forEach((th,i)=>{th.dataset.c=i;th.tabIndex=0;th.setAttribute('role','button');th.style.cursor='pointer';th.title='Click to sort';
   if(stCol===i){th.textContent+=stDir>0?' ▲':' ▼';th.setAttribute('aria-sort',stDir>0?'ascending':'descending')}});
+ {const tr=$('stocks').querySelectorAll('tr');sortStocks(st).forEach((g,i)=>tr[i+1].classList.toggle('hi',g.ret>=50))}
  $('months').innerHTML=table(['Month','Invested','Current value','P&L','P&L %'],group(bs,x=>x.date.slice(0,7)).map(([m,g])=>{const v=agg(g);return[new Date(m+'-15').toLocaleString('en-IN',{month:'short',year:'numeric'}),n(v.inv),n(v.cur),pl(v.pl),pc(v.ret)]}),['Total',n(T.inv),n(T.cur),pl(T.pl),pc(T.ret)]);
 }
 // price file: column B = symbol, column C = price
@@ -320,7 +331,7 @@ function sheet(wb,name,rows,totalLast){
  const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:4,showGridLines:false}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),line={style:'thin',color:{argb:'FFCFD6E0'}};
  ws.mergeCells(1,1,1,cols);ws.mergeCells(2,1,2,cols);
- Object.assign(ws.getCell('A1'),{value:'SIP Investments: '+name,font:{name:'Arial',size:14,bold:true,color:{argb:'FF1F3864'}}});
+ Object.assign(ws.getCell('A1'),{value:"Rajesh's Stock Room: "+name,font:{name:'Arial',size:14,bold:true,color:{argb:'FF1F3864'}}});
  const filtered=['fs','ft','fr','fa','fb'].some(k=>$(k).value);
  Object.assign(ws.getCell('A2'),{value:'Amounts in INR. Generated '+new Date().toLocaleDateString('en-IN',{dateStyle:'medium'})+(filtered&&name!=='Capital gains'?' (filters applied)':''),font:{name:'Arial',size:9,color:{argb:'FF667085'}}});
  [head,...body].forEach((r,k)=>{
@@ -425,7 +436,7 @@ function renderLog(){
  const yy=$('ly').value,mm=$('lm').value,log=full.filter(e=>(!yy||e.d.slice(0,4)===yy)&&(!mm||e.d.slice(5,7)===mm)),ok=log.filter(e=>e.pct!=null&&e.np!=null);
  const cum=k=>ok.reduce((a,e)=>a*(1+e[k]/100),1)-1,P=cum('pct')*100,N=cum('np')*100,ahead=ok.filter(e=>e.pct>e.np).length;
  const stat=(k,v)=>`<div>${k}<b>${v}</b></div>`;
- $('logk').innerHTML=ok.length?[stat('Days compared',ok.length),stat('Days ahead of Nifty',`${ahead} of ${ok.length}`),stat('Portfolio (compounded)',pc(P)),stat('Nifty 50 (compounded)',pc(N)),stat('Difference',`<span class="${col(P-N)}">${P-N>0?'+':''}${(P-N).toFixed(2)} pts</span>`)].join(''):'';
+ $('logk').innerHTML=ok.length?[stat('Days compared',ok.length),stat('Days ahead of Nifty',`${ahead} of ${ok.length}`),stat('Portfolio (compounded)',pc(P)),stat('Nifty 50 (compounded)',pc(N)),stat('Difference',`<span class="${col(P-N)}">${P-N>0?'+':''}${(P-N).toFixed(2)}% pts</span>`)].join(''):'';
  $('logk').hidden=!ok.length;
  drawLogChart([...log]);
  $('logt').innerHTML=!log.length?'<p>No entries for this period. Choose All to see the full log.</p>':table(['Date','Portfolio value','Change','Change %','Nifty 50','Nifty change','Nifty %','vs Nifty','Result',''],log.reverse().map(e=>{
