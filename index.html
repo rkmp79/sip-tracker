@@ -45,8 +45,8 @@ tr.hi td:first-child::after{content:'★ 50%+';margin-left:8px;padding:1px 7px;b
 #age .nx{flex:1;min-width:220px}#age .tr{height:8px;margin:6px 0;border-radius:9px;background:var(--line);overflow:hidden}#age .tr i{display:block;height:100%;background:var(--up)}
 #capk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0}#capk div{text-align:center;padding:10px;border-radius:10px;border:1px solid var(--line);border-top:4px solid var(--c)}#capk b{display:block;font-size:24px}#capk small{color:var(--mut)}
 #capc{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0}#capc figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px;flex:1;min-width:280px;text-align:center}#capc svg{width:100%;max-height:260px;fill:var(--ink);font-size:12px}
-</style><style>#bldt td:last-child,#bldt th:last-child{text-align:left;white-space:normal}html{overflow-y:scroll;scrollbar-gutter:stable}body{visibility:hidden;width:100%;box-sizing:border-box}#movk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}#movk div{text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px}#movk b{display:block;font-size:22px}#movk small{color:var(--mut)}#movg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:0 24px}#movg i{display:block;height:4px;border-radius:2px;background:currentColor;margin-left:auto}</style></head><body>
-<h1>Rajesh's Stock Room <small style="font-size:12px;color:var(--mut)">version 55</small></h1>
+</style><style>button[data-h]{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}#ctk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}#ctk div{text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px}#ctk b{display:block;font-size:22px}#ctk small{color:var(--mut)}.dv{position:relative;display:block;min-width:220px;height:12px}.dv:before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mut)}.dv i{position:absolute;top:0;bottom:0;border-radius:2px}#bldt td:last-child,#bldt th:last-child{text-align:left;white-space:normal}html{overflow-y:scroll;scrollbar-gutter:stable}body{visibility:hidden;width:100%;box-sizing:border-box}#movk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}#movk div{text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px}#movk b{display:block;font-size:22px}#movk small{color:var(--mut)}#movg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:0 24px}#movg i{display:block;height:4px;border-radius:2px;background:currentColor;margin-left:auto}</style></head><body>
+<h1>Rajesh's Stock Room <small style="font-size:12px;color:var(--mut)">version 59</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false" class="">Daily log</button><button id="t6" aria-pressed="false" class="">Market movers</button><button id="t7" aria-pressed="false" class="">Insights</button><button id="t4" aria-pressed="false" class="">Market cap</button><button id="t5" aria-pressed="false" class="">Activity log</button><button id="t2" aria-pressed="false" class="">Backup</button></div>
 <div id="tabMain">
@@ -78,7 +78,7 @@ tr.hi td:first-child::after{content:'★ 50%+';margin-left:8px;padding:1px 7px;b
 <div id="isum" hidden="" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0"></div>
 <div id="tabMov" hidden=""><h2>Market movers (1D)</h2><p class="note" id="movn"></p><div id="movk"></div>
 <div id="movg"><section><h2 class="up">▲ Top gainers</h2><div class="w" id="movup"></div></section><section><h2 class="dn">▼ Top losers</h2><div class="w" id="movdn"></div></section></div></div>
-<div id="tabIns" hidden=""><h2>Sector allocation</h2><p class="note">By current value. Sector grouping is set in the app and is not an exchange classification.</p><div class="w" id="secs"></div>
+<div id="tabIns" hidden=""><h2>Contribution to total profit</h2><p class="note">Unrealised P&amp;L plus realised gains and dividends, largest contributor first.</p><div id="ctk"></div><div class="w" id="ctt"></div><h2>Sector allocation</h2><p class="note">By current value. Sectors follow the <a href="https://nsearchives.nseindia.com/content/indices/ind_niftytotalmarket_list.csv" target="_blank" rel="noopener">NSE Nifty Total Market list</a>, checked 23 Dec 2026. CORONA and NSE are not on it and are set from other sources. Healthcare includes pharma.</p><div class="w" id="secs"></div>
 <h2>Concentration check</h2><div class="bar"><label>Limit per stock (%)<input type="number" id="lim" min="1" max="100" step="1"></label></div><div class="w" id="conc"></div></div>
 <div id="tabCap" hidden=""><h2>Market cap allocation</h2>
 <p class="note">Direct + SIP holdings. Category uses the M-Cap from your last price file: Large from ₹1,06,346 Cr, Mid from ₹33,664 Cr, Small below that (<a href="https://portal.amfiindia.com/spages/AverageMarketCapitalization30Jun2026.pdf" target="_blank" rel="noopener">AMFI cut-offs, June 2026</a>). It can differ from AMFI’s official list, which ranks 6-month averages. * marks a stored figure used when the file has none.</p>
@@ -119,6 +119,7 @@ tr.hi td:first-child::after{content:'★ 50%+';margin-left:8px;padding:1px 7px;b
 <button class="p">Save transaction</button><button type="button" id="cancel">Cancel</button>
 </form></dialog>
 
+<dialog id="hdlg" style="position:fixed;top:80px;left:max(2vw,calc(50vw - 430px));margin:0;width:min(860px,96vw);max-height:70vh;overflow:auto;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.35)"><div id="hbar" class="bar" style="justify-content:space-between;align-items:center;cursor:move;touch-action:none;user-select:none"><b id="httl"></b><button type="button" id="hclose">Close</button></div><div class="w" id="hbody"></div><p class="note">P&amp;L includes charges; Value does not. Sell rows show realised P&amp;L.</p></dialog>
 <dialog id="xdlg"><p id="why"></p><p>Copy the data below and save it in a text file ending in .json.</p><textarea id="json" readonly="" rows="10" style="width:100%"></textarea><button class="p" id="copy">Copy JSON</button> <button id="xclose">Close</button></dialog>
 <script>
 const $=id=>document.getElementById(id),KEY='sip-master';
@@ -281,11 +282,19 @@ function taxSales(trades){
    sales.push({date:t.date,st,lt})}
  }
  return sales}
-// my grouping, not an exchange classification
-const SECTOR={ICICIBANK:'Banking',KARURVYSYA:'Banking',SUNPHARMA:'Pharma',TORNTPHARM:'Pharma',GLENMARK:'Pharma',LAURUSLABS:'Pharma',CORONA:'Pharma',ACUTAAS:'Chemicals',EICHERMOT:'Auto',ATHERENERG:'Auto',CRAFTSMAN:'Auto',ANANDRATHI:'Financial services',GROWW:'Financial services',NSE:'Financial services','GVT&D':'Capital goods',WELCORP:'Capital goods',PGIL:'Textiles',MANORAMA:'Food',ADANIPORTS:'Infrastructure'};
+// exchange sector (NSE industry classification), checked 23 Dec 2026
+const SECTOR={'ICICIBANK':'Financial Services','KARURVYSYA':'Financial Services','ANANDRATHI':'Financial Services','GROWW':'Financial Services','NSE':'Financial Services','SUNPHARMA':'Healthcare','TORNTPHARM':'Healthcare','GLENMARK':'Healthcare','LAURUSLABS':'Healthcare','CORONA':'Healthcare','ACUTAAS':'Healthcare','EICHERMOT':'Automobile and Auto Components','ATHERENERG':'Automobile and Auto Components','CRAFTSMAN':'Automobile and Auto Components','GVT&D':'Capital Goods','WELCORP':'Capital Goods','PGIL':'Textiles','MANORAMA':'Fast Moving Consumer Goods','ADANIPORTS':'Services'};
 let lim=10;try{lim=+localStorage.getItem('sip-limit')||10}catch{}
 const holdings=()=>group((lots(S.trades)||[]).filter(r=>r.type==='buy'&&r.open>0),r=>r.symbol).map(([sym,g])=>({sym,...agg(g)}));
+function renderContrib(){
+ const a=group(lots(S.trades)||[],r=>r.symbol).map(([sym,g])=>{const o=g.filter(r=>r.type==='buy'&&r.open>0),h=o.length?agg(o):{pl:0,ret:null};return{sym,ret:o.length?h.ret:null,v:h.pl+g.reduce((t,r)=>t+(r.type==='sell'?r.real:0)+(r.div||0),0)}}).sort((x,y)=>y.v-x.v);
+ const add=l=>l.reduce((t,x)=>t+x.v,0),up=a.filter(x=>x.v>0),dn=a.filter(x=>x.v<0),G=add(up),L=add(dn),net=G+L,max=Math.max(1,...a.map(x=>Math.abs(x.v)));
+ const sg=v=>(v>0?'+':'')+n(v),card=(t,v,sub,c='')=>`<div>${t}<b class="${c}">${v}</b><small>${sub}</small></div>`;
+ $('ctk').innerHTML=!a.length?'':card('Total profit','₹ '+sg(net),a.length+' stocks',net>0?'up':net<0?'dn':'')+card('Gains',`₹ ${sg(G)}`,up.length+' stocks','up')+card('Losses',`₹ ${sg(L)}`,dn.length+' stocks','dn')+(up.length>3?card('Top 3 share of gains',(add(up.slice(0,3))/G*100).toFixed(0)+'%',up.slice(0,3).map(x=>esc(x.sym)).join(', ')):'');
+ $('ctt').innerHTML=a.length?table(['#','Stock','P&L','Return %','Share of total profit','Loss ◀ ▶ Gain'],a.map((x,i)=>{const w=Math.abs(x.v)/max*50;return[i+1,esc(x.sym),pl(x.v),x.ret==null?'sold':pc(x.ret),net>0?(x.v/net*100).toFixed(1)+'%':'–',`<span class="dv"><i style="${x.v<0?'right':'left'}:50%;width:${w}%;background:var(--${x.v<0?'dn':'up'})"></i></span>`]}),['','Total',pl(net),'',net>0?'100%':'–','']):'<p>No holdings yet.</p>';
+}
 function renderIns(){
+ renderContrib();
  const h=holdings(),tot=h.reduce((a,x)=>a+x.cur,0),w=v=>tot?v/tot*100:0;
  const sec=group(h,x=>SECTOR[x.sym]||'Other').map(([k,g])=>({k,g,cur:g.reduce((a,x)=>a+x.cur,0),inv:g.reduce((a,x)=>a+x.inv,0)})).sort((a,b)=>b.cur-a.cur);
  $('secs').innerHTML=h.length?table(['Sector','Stocks','Current value','P&L','Weight'],sec.map(x=>[x.k,x.g.map(y=>esc(y.sym)).join(', '),n(x.cur),pl(x.cur-x.inv),`${w(x.cur).toFixed(1)}%<i style="display:block;height:4px;background:var(--head);width:${w(x.cur)}%;margin-left:auto"></i>`])):'<p>No holdings yet.</p>';
@@ -300,6 +309,7 @@ function importSummary(before){
  $('isum').innerHTML='<b>Price update</b> <button type="button" onclick="this.parentNode.hidden=true">Close</button>'+lines.map(l=>`<div>${esc(l)}</div>`).join('');$('isum').hidden=false;
 }
 function render(){
+ if($('hdlg').open)showHolding(hsym);
  renderIns();
  renderMov();
  renderAct();
@@ -337,7 +347,7 @@ function render(){
  [...$('trades').querySelectorAll('th')].forEach((th,i)=>{if(i>12)return;th.dataset.c=i;th.tabIndex=0;th.setAttribute('role','button');th.style.cursor='pointer';th.title='Click to sort';
   if(sortCol===i){th.textContent+=sortDir>0?' ▲':' ▼';th.setAttribute('aria-sort',sortDir>0?'ascending':'descending')}});
  const st=group(bs,x=>x.symbol).map(([s,g])=>({s,...agg(g)})).sort((x,y)=>y.cur-x.cur);
- $('stocks').innerHTML=table(['Symbol','Trades','Qty','Invested','CMP','Current value','P&L','Return','Weight'],sortStocks(st).map(g=>[esc(g.s),g.count,g.qty,n(g.inv),`<input type="number" step="any" min="0" aria-label="CMP ${esc(g.s)}" data-c="${esc(g.s)}" value="${S.cmp[g.s]??''}">`,n(g.cur),pl(g.pl),pc(g.ret),(T.cur?g.cur/T.cur*100:0).toFixed(1)+'%']),['Total',bs.length,T.qty,n(T.inv),'',n(T.cur),pl(T.pl),pc(T.ret),'100%']);
+ $('stocks').innerHTML=table(['Symbol','Trades','Qty','Invested','CMP','Current value','P&L','Return','Weight'],sortStocks(st).map(g=>[`<button type="button" data-h="${esc(g.s)}" title="Show transactions">${esc(g.s)}</button>`,g.count,g.qty,n(g.inv),`<input type="number" step="any" min="0" aria-label="CMP ${esc(g.s)}" data-c="${esc(g.s)}" value="${S.cmp[g.s]??''}">`,n(g.cur),pl(g.pl),pc(g.ret),(T.cur?g.cur/T.cur*100:0).toFixed(1)+'%']),['Total',bs.length,T.qty,n(T.inv),'',n(T.cur),pl(T.pl),pc(T.ret),'100%']);
  [...$('stocks').querySelectorAll('th')].forEach((th,i)=>{th.dataset.c=i;th.tabIndex=0;th.setAttribute('role','button');th.style.cursor='pointer';th.title='Click to sort';
   if(stCol===i){th.textContent+=stDir>0?' ▲':' ▼';th.setAttribute('aria-sort',stDir>0?'ascending':'descending')}});
  {const tr=$('stocks').querySelectorAll('tr');sortStocks(st).forEach((g,i)=>tr[i+1].classList.toggle('hi',g.ret>=50))}
@@ -419,7 +429,21 @@ $('trades').onclick=e=>{const th=e.target.closest('th[data-c]');if(th)return sor
   const gone=S.trades.find(x=>x.id===d);S.trades=left;if(gone)logAct('Transaction deleted',tline(gone));touch('trades')}
 };
 $('stocks').onkeydown=e=>{const th=e.target.closest('th[data-c]');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortStockBy(+th.dataset.c)}};
-$('stocks').onclick=e=>{const th=e.target.closest('th[data-c]');if(th)sortStockBy(+th.dataset.c)};
+let hsym,hdrag;
+$('hbar').onpointerdown=e=>{if(e.target.closest('button'))return;const r=$('hdlg').getBoundingClientRect();hdrag=[e.clientX-r.left,e.clientY-r.top];$('hbar').setPointerCapture(e.pointerId)};
+$('hbar').onpointermove=e=>{if(!hdrag)return;const d=$('hdlg'),lim=(v,m)=>Math.min(Math.max(0,v),Math.max(0,m));d.style.left=lim(e.clientX-hdrag[0],innerWidth-d.offsetWidth)+'px';d.style.top=lim(e.clientY-hdrag[1],innerHeight-40)+'px'};
+$('hbar').onpointerup=$('hbar').onpointercancel=()=>{hdrag=null};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('hdlg').close()});
+function showHolding(sym){
+ const all=(lots(S.trades)||[]).filter(x=>x.symbol===sym).reverse(),held=all.filter(x=>x.type==='buy'&&x.open>0),T=agg(held),val=all.filter(x=>x.type==='buy').reduce((a,x)=>a+x.qty*x.price/(x.adj||1),0);
+ $('httl').textContent=`${sym}: ${all.length} transaction${all.length===1?'':'s'}`;
+ $('hbody').innerHTML=table(['Date','Type','Qty','Price','Value','Current value','P&L','P&L %','Days'],all.map(x=>{const d=x.date.split('-').reverse().join('/'),buy=x.type==='buy';
+  if(!buy&&x.type!=='sell')return[d,x.type,x.type==='dividend'?'':x.qty+':'+x.price,x.type==='dividend'?n(x.price,2):'','','',x.type==='dividend'?pl2(x.div||0):'','',''];
+  const g=agg([x]);return[d,x.type,x.qty,n(x.price/(x.adj||1),2),n(x.qty*x.price/(x.adj||1)),buy?n(g.cur):'–',pl(buy?g.pl:x.real),buy?pc(g.ret):'–',Math.max(0,days(x.date,today()))]}),
+  ['Held','',held.reduce((a,x)=>a+x.open,0),'',n(val),n(T.cur),pl(T.pl),pc(T.ret),'']);
+ hsym=sym;if(!$('hdlg').open)$('hdlg').show()}
+$('hclose').onclick=()=>$('hdlg').close();
+$('stocks').onclick=e=>{const h=e.target.closest('button[data-h]');if(h)return showHolding(h.dataset.h);const th=e.target.closest('th[data-c]');if(th)sortStockBy(+th.dataset.c)};
 $('stocks').onchange=e=>{const s=e.target.dataset.c;if(!s||!ready)return;const v=+e.target.value;if(v>0)S.cmp[s]=v;else delete S.cmp[s];delete S.day[s];logAct('CMP edited',`${s}: ${v>0?n(v,2):'cleared'}`);touch('prices')};
 ['fs','ft','fr','fa','fb'].forEach(i=>$(i).oninput=render);
 $('tsym').onchange=()=>{shown=10;render()};
@@ -672,7 +696,7 @@ const fromHash=()=>Object.keys(TABN).find(k=>TABN[k]===location.hash.slice(1));
 const show=v=>{tab(v);try{localStorage.setItem('sip-tab',v)}catch{}if(v==='log')renderLog()};
 $('amore').onclick=()=>{ashown+=10;renderAct()};
 $('aless').onclick=()=>{ashown=Math.max(10,(Math.ceil(Math.min(ashown,(S.meta?.activity||[]).length)/10)-1)*10);renderAct()};
-const BUILDS=[[55,'2026-12-23T10:05:00Z','Build updates shows 10 rows at a time.'],[54,'2026-12-23T10:04:00Z','Build updates tab added under Activity log.'],[53,'2026-12-23T10:02:00Z','Steady page width when switching tabs; gainers and losers tables use full width.'],[52,'2026-12-23T10:00:00Z','Insights tab (sector allocation, concentration check), price update summary, bonus share fix in capital gains.'],[51,'2026-12-23T09:58:00Z','Market movers tab.'],[50,'2026-12-23T09:55:00Z','Reduced flicker on page refresh.'],[49,'2026-12-23T09:55:00Z','One price import entry per price date in the activity log.'],[48,'2026-12-23T09:53:00Z','Capital gains: same-date buys are now sold in entry order.'],[47,'2026-12-23T09:51:00Z','Activity log shows 10 entries at a time.'],[46,'2026-12-23T06:27:00Z','Holding suggestions in the Symbol box of Add transaction.'],[45,'2026-12-23T05:00:00Z','Activity log tab.'],[44,'2026-12-23T04:58:00Z','Bulk entry no longer defaults to SIP; Remarks choice added.'],[43,'2026-12-23T04:56:00Z','Bulk SIP entry renamed to Bulk entry.'],[42,'2026-12-23T04:55:00Z','Symbol filter on the Trades table.'],[41,'2026-12-23T04:20:00Z','Excel libraries built into the app, fixing price import.'],[40,'2026-12-22T12:19:00Z','Trades table shows newest trade date first.'],[39,'2026-12-22T11:50:00Z','Import message shows market cap and PE values read.'],[38,'','PE column in Market cap stock details.'],[37,'','Market cap category follows the price file.'],[36,'','Market cap read from the price file.'],[35,'','Market cap tab.']];
+const BUILDS=[[59,'2026-12-23T11:21:00Z','Insights: holding-wise contribution to total profit.'],[58,'2026-12-23T11:14:00Z','Holding transactions window floats and can be dragged.'],[57,'2026-12-23T11:13:00Z','Click a holding in Summary by stock to see its transactions.'],[56,'2026-12-23T10:26:00Z','Sector allocation now uses the official exchange sector names.'],[55,'2026-12-23T10:05:00Z','Build updates shows 10 rows at a time.'],[54,'2026-12-23T10:04:00Z','Build updates tab added under Activity log.'],[53,'2026-12-23T10:02:00Z','Steady page width when switching tabs; gainers and losers tables use full width.'],[52,'2026-12-23T10:00:00Z','Insights tab (sector allocation, concentration check), price update summary, bonus share fix in capital gains.'],[51,'2026-12-23T09:58:00Z','Market movers tab.'],[50,'2026-12-23T09:55:00Z','Reduced flicker on page refresh.'],[49,'2026-12-23T09:55:00Z','One price import entry per price date in the activity log.'],[48,'2026-12-23T09:53:00Z','Capital gains: same-date buys are now sold in entry order.'],[47,'2026-12-23T09:51:00Z','Activity log shows 10 entries at a time.'],[46,'2026-12-23T06:27:00Z','Holding suggestions in the Symbol box of Add transaction.'],[45,'2026-12-23T05:00:00Z','Activity log tab.'],[44,'2026-12-23T04:58:00Z','Bulk entry no longer defaults to SIP; Remarks choice added.'],[43,'2026-12-23T04:56:00Z','Bulk SIP entry renamed to Bulk entry.'],[42,'2026-12-23T04:55:00Z','Symbol filter on the Trades table.'],[41,'2026-12-23T04:20:00Z','Excel libraries built into the app, fixing price import.'],[40,'2026-12-22T12:19:00Z','Trades table shows newest trade date first.'],[39,'2026-12-22T11:50:00Z','Import message shows market cap and PE values read.'],[38,'','PE column in Market cap stock details.'],[37,'','Market cap category follows the price file.'],[36,'','Market cap read from the price file.'],[35,'','Market cap tab.']];
 let ushown=10;
 function renderBuilds(){const v=Math.min(ushown,BUILDS.length);$('umore').hidden=v>=BUILDS.length;$('uless').hidden=v<=10;$('ucount').textContent=`Showing ${v} of ${BUILDS.length} builds`;$('bldt').innerHTML=table(['Version','Date & time','Changes'],BUILDS.slice(0,v).map(([v,t,c])=>[v,t?new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Time not recorded',esc(c)]))}
 const asub=b=>{$('bpane').hidden=!b;$('apane').hidden=b;for(const[id,on]of[['asub1',!b],['asub2',b]]){$(id).className=on?'p':'';$(id).setAttribute('aria-pressed',on)}};
