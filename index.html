@@ -46,7 +46,7 @@ tr.hi td:first-child::after{content:'★ 50%+';margin-left:8px;padding:1px 7px;b
 #capk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0}#capk div{text-align:center;padding:10px;border-radius:10px;border:1px solid var(--line);border-top:4px solid var(--c)}#capk b{display:block;font-size:24px}#capk small{color:var(--mut)}
 #capc{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0}#capc figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px;flex:1;min-width:280px;text-align:center}#capc svg{width:100%;max-height:260px;fill:var(--ink);font-size:12px}
 </style><style>button[data-h]{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}#ctk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}#ctk div{text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px}#ctk b{display:block;font-size:22px}#ctk small{color:var(--mut)}.dv{position:relative;display:block;min-width:220px;height:12px}.dv:before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mut)}.dv i{position:absolute;top:0;bottom:0;border-radius:2px}#bldt td:last-child,#bldt th:last-child{text-align:left;white-space:normal}html{overflow-y:scroll;scrollbar-gutter:stable}body{visibility:hidden;width:100%;box-sizing:border-box}#movk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}#movk div{text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px}#movk b{display:block;font-size:22px}#movk small{color:var(--mut)}#movg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:0 24px}#movg i{display:block;height:4px;border-radius:2px;background:currentColor;margin-left:auto}</style></head><body>
-<h1>Rajesh's Stock Room <small style="font-size:12px;color:var(--mut)">version 59</small></h1>
+<h1>Rajesh's Stock Room <small style="font-size:12px;color:var(--mut)">version 60</small></h1>
 <p>Amounts in INR. Import a price file, or type CMP in the stock summary.</p>
 <div class="bar"><button class="p" id="t1" aria-pressed="true">Portfolio</button><button id="t3" aria-pressed="false" class="">Daily log</button><button id="t6" aria-pressed="false" class="">Market movers</button><button id="t7" aria-pressed="false" class="">Insights</button><button id="t4" aria-pressed="false" class="">Market cap</button><button id="t5" aria-pressed="false" class="">Activity log</button><button id="t2" aria-pressed="false" class="">Backup</button></div>
 <div id="tabMain">
@@ -298,7 +298,7 @@ function renderIns(){
  const h=holdings(),tot=h.reduce((a,x)=>a+x.cur,0),w=v=>tot?v/tot*100:0;
  const sec=group(h,x=>SECTOR[x.sym]||'Other').map(([k,g])=>({k,g,cur:g.reduce((a,x)=>a+x.cur,0),inv:g.reduce((a,x)=>a+x.inv,0)})).sort((a,b)=>b.cur-a.cur);
  $('secs').innerHTML=h.length?table(['Sector','Stocks','Current value','P&L','Weight'],sec.map(x=>[x.k,x.g.map(y=>esc(y.sym)).join(', '),n(x.cur),pl(x.cur-x.inv),`${w(x.cur).toFixed(1)}%<i style="display:block;height:4px;background:var(--head);width:${w(x.cur)}%;margin-left:auto"></i>`])):'<p>No holdings yet.</p>';
- const over=h.filter(x=>w(x.cur)>lim).sort((a,b)=>b.cur-a.cur);$('lim').value=lim;
+ lim=S.meta?.limit||lim;const over=h.filter(x=>w(x.cur)>lim).sort((a,b)=>b.cur-a.cur);$('lim').value=lim;
  $('conc').innerHTML=over.length?table(['Stock','Current value','Weight','Above limit by (₹)'],over.map(x=>[esc(x.sym),n(x.cur),w(x.cur).toFixed(1)+'%',n(x.cur-tot*lim/100)])):`<p>No stock is above ${lim}%.</p>`;
 }
 function importSummary(before){
@@ -451,12 +451,13 @@ $('clr').onclick=()=>{$('tsym').value='';['fs','ft','fr','fa','fb'].forEach(i=>$
 function showJson(why){$('why').textContent=why;$('json').value=JSON.stringify(S,null,2);if(!$('xdlg').open)$('xdlg').showModal()}
 $('exp').onclick=async()=>{
  if(!window.claude){
+  logAct('JSON exported');
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
   link.download='sip-master-'+today()+'.json';document.body.appendChild(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000);$('msg').textContent='Exported. Check your Downloads folder.';logAct('JSON exported');touch('backup');return;
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);$('msg').textContent='Exported. Check your Downloads folder.';touch('backup');autoBackup();return;
  }
  if(!dl)return showJson('File download isn’t available in this view.');
- try{await dl.save({filename:'sip-master-'+today()+'.json',data:JSON.stringify(S,null,2)});logAct('JSON exported');touch('backup')}
+ try{logAct('JSON exported');await dl.save({filename:'sip-master-'+today()+'.json',data:JSON.stringify(S,null,2)});touch('backup');autoBackup()}
  catch(x){showJson('The file was not saved ('+(x?.code||'unknown error')+').')}
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('copy').textContent='Copied'}catch{$('json').select();$('why').textContent='Press Ctrl+C (or long-press) to copy the selected text.'}};
@@ -524,7 +525,7 @@ $('rep').onclick=async()=>{
   const data=await wb.xlsx.writeBuffer(),filename='sip-report-'+today()+'.xlsx';
   if(window.claude)await dl.save({filename,data});
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-  logAct('Report exported',filename);save();$('msg').textContent='Report exported.';
+  logAct('Report exported',filename);save();autoBackup();$('msg').textContent='Report exported.';
  }catch(x){raw=false;render();$('msg').textContent='Report was not exported ('+(x?.code||x?.message||'unknown error')+').'}
 };
 function snap(force){
@@ -673,11 +674,12 @@ function autoBackup(){
   try{
    if(!folder)return;
    const name=`SIP_AutoBackup_${today().split('-').reverse().join('-')}.json`,now=new Date();
-   const data={...S,meta:{...S.meta,backup:now.toISOString()}},text=JSON.stringify(data,null,2);
+   const entry={t:now.toISOString(),action:'Auto backup saved',detail:name},keep=l=>(l||[]).filter(x=>!(x.action===entry.action&&x.detail===name));
+   const data={...S,meta:{...S.meta,backup:now.toISOString(),activity:[entry,...keep(S.meta?.activity)].slice(0,1000)}},text=JSON.stringify(data,null,2);
    const file=await folder.getFileHandle(name,{create:true}),w=await file.createWritable();
    await w.write(text);await w.close();
    if(await(await file.getFile()).text()!==text)throw Error('the saved file did not match');
-   S.meta={...S.meta,backup:data.meta.backup};save();
+   S.meta={...S.meta,backup:data.meta.backup,activity:[entry,...keep(S.meta?.activity)].sort((a,b)=>b.t.localeCompare(a.t)).slice(0,1000)};save();
    try{localStorage.setItem('sip-auto-last',`${now.toLocaleString('en-IN')} (${name})`)}catch{}
    status();
   }catch(x){status('Backup failed: '+(x.message||x.name)+'. Choose the folder again.')}
@@ -696,7 +698,7 @@ const fromHash=()=>Object.keys(TABN).find(k=>TABN[k]===location.hash.slice(1));
 const show=v=>{tab(v);try{localStorage.setItem('sip-tab',v)}catch{}if(v==='log')renderLog()};
 $('amore').onclick=()=>{ashown+=10;renderAct()};
 $('aless').onclick=()=>{ashown=Math.max(10,(Math.ceil(Math.min(ashown,(S.meta?.activity||[]).length)/10)-1)*10);renderAct()};
-const BUILDS=[[59,'2026-12-23T11:21:00Z','Insights: holding-wise contribution to total profit.'],[58,'2026-12-23T11:14:00Z','Holding transactions window floats and can be dragged.'],[57,'2026-12-23T11:13:00Z','Click a holding in Summary by stock to see its transactions.'],[56,'2026-12-23T10:26:00Z','Sector allocation now uses the official exchange sector names.'],[55,'2026-12-23T10:05:00Z','Build updates shows 10 rows at a time.'],[54,'2026-12-23T10:04:00Z','Build updates tab added under Activity log.'],[53,'2026-12-23T10:02:00Z','Steady page width when switching tabs; gainers and losers tables use full width.'],[52,'2026-12-23T10:00:00Z','Insights tab (sector allocation, concentration check), price update summary, bonus share fix in capital gains.'],[51,'2026-12-23T09:58:00Z','Market movers tab.'],[50,'2026-12-23T09:55:00Z','Reduced flicker on page refresh.'],[49,'2026-12-23T09:55:00Z','One price import entry per price date in the activity log.'],[48,'2026-12-23T09:53:00Z','Capital gains: same-date buys are now sold in entry order.'],[47,'2026-12-23T09:51:00Z','Activity log shows 10 entries at a time.'],[46,'2026-12-23T06:27:00Z','Holding suggestions in the Symbol box of Add transaction.'],[45,'2026-12-23T05:00:00Z','Activity log tab.'],[44,'2026-12-23T04:58:00Z','Bulk entry no longer defaults to SIP; Remarks choice added.'],[43,'2026-12-23T04:56:00Z','Bulk SIP entry renamed to Bulk entry.'],[42,'2026-12-23T04:55:00Z','Symbol filter on the Trades table.'],[41,'2026-12-23T04:20:00Z','Excel libraries built into the app, fixing price import.'],[40,'2026-12-22T12:19:00Z','Trades table shows newest trade date first.'],[39,'2026-12-22T11:50:00Z','Import message shows market cap and PE values read.'],[38,'','PE column in Market cap stock details.'],[37,'','Market cap category follows the price file.'],[36,'','Market cap read from the price file.'],[35,'','Market cap tab.']];
+const BUILDS=[[60,'2026-12-23T15:10:00Z','Manual and automatic backups now include the latest activity log and concentration limit.'],[59,'2026-12-23T11:21:00Z','Insights: holding-wise contribution to total profit.'],[58,'2026-12-23T11:14:00Z','Holding transactions window floats and can be dragged.'],[57,'2026-12-23T11:13:00Z','Click a holding in Summary by stock to see its transactions.'],[56,'2026-12-23T10:26:00Z','Sector allocation now uses the official exchange sector names.'],[55,'2026-12-23T10:05:00Z','Build updates shows 10 rows at a time.'],[54,'2026-12-23T10:04:00Z','Build updates tab added under Activity log.'],[53,'2026-12-23T10:02:00Z','Steady page width when switching tabs; gainers and losers tables use full width.'],[52,'2026-12-23T10:00:00Z','Insights tab (sector allocation, concentration check), price update summary, bonus share fix in capital gains.'],[51,'2026-12-23T09:58:00Z','Market movers tab.'],[50,'2026-12-23T09:55:00Z','Reduced flicker on page refresh.'],[49,'2026-12-23T09:55:00Z','One price import entry per price date in the activity log.'],[48,'2026-12-23T09:53:00Z','Capital gains: same-date buys are now sold in entry order.'],[47,'2026-12-23T09:51:00Z','Activity log shows 10 entries at a time.'],[46,'2026-12-23T06:27:00Z','Holding suggestions in the Symbol box of Add transaction.'],[45,'2026-12-23T05:00:00Z','Activity log tab.'],[44,'2026-12-23T04:58:00Z','Bulk entry no longer defaults to SIP; Remarks choice added.'],[43,'2026-12-23T04:56:00Z','Bulk SIP entry renamed to Bulk entry.'],[42,'2026-12-23T04:55:00Z','Symbol filter on the Trades table.'],[41,'2026-12-23T04:20:00Z','Excel libraries built into the app, fixing price import.'],[40,'2026-12-22T12:19:00Z','Trades table shows newest trade date first.'],[39,'2026-12-22T11:50:00Z','Import message shows market cap and PE values read.'],[38,'','PE column in Market cap stock details.'],[37,'','Market cap category follows the price file.'],[36,'','Market cap read from the price file.'],[35,'','Market cap tab.']];
 let ushown=10;
 function renderBuilds(){const v=Math.min(ushown,BUILDS.length);$('umore').hidden=v>=BUILDS.length;$('uless').hidden=v<=10;$('ucount').textContent=`Showing ${v} of ${BUILDS.length} builds`;$('bldt').innerHTML=table(['Version','Date & time','Changes'],BUILDS.slice(0,v).map(([v,t,c])=>[v,t?new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Time not recorded',esc(c)]))}
 const asub=b=>{$('bpane').hidden=!b;$('apane').hidden=b;for(const[id,on]of[['asub1',!b],['asub2',b]]){$(id).className=on?'p':'';$(id).setAttribute('aria-pressed',on)}};
@@ -706,7 +708,7 @@ $('asub1').onclick=()=>asub(false);$('asub2').onclick=()=>{renderBuilds();asub(t
 $('t5').onclick=()=>{location.hash=TABN.act};
 $('t6').onclick=()=>{location.hash=TABN.mov};
 $('t7').onclick=()=>{location.hash=TABN.ins};
-$('lim').onchange=e=>{lim=Math.min(100,Math.max(1,+e.target.value||10));try{localStorage.setItem('sip-limit',lim)}catch{}renderIns()};
+$('lim').onchange=e=>{lim=Math.min(100,Math.max(1,+e.target.value||10));S.meta={...S.meta,limit:lim};logAct('Concentration limit changed',lim+'%');save();autoBackup()};
 $('t4').onclick=()=>{location.hash=TABN.cap};
 addEventListener('hashchange',()=>show(fromHash()||'main'));
 let savedTab=null;try{savedTab=localStorage.getItem('sip-tab')}catch{}
